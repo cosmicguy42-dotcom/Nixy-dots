@@ -11,6 +11,7 @@ CANONICAL_ORDER=(
   tokyo-night catppuccin catppuccin-latte rose-pine gruvbox everforest nord kanagawa
   matte-black osaka-jade ristretto flexoki-light afterglow anduril-bluechip ethereal
   hackerman jade-horse last-horizon lumon lupine miasma solitude starship vantablack white
+  chaos-theory
 )
 ensure_env() { export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || true
@@ -109,13 +110,15 @@ cmd_matugen() { local auto_only=0 apply_raw=0 notify=1 mode="" stype="scheme-fid
   while [ $# -gt 0 ]; do
     case "$1" in
       --auto) auto_only=1 ;; --apply-raw) apply_raw=1 ;; -q|--quiet|--no-notify) notify=0 ;;
-      -m|--mode) shift; mode="${1:-dark}"; printf '%s\n' "$mode" > "$MODE_FILE" ;; -t|--type) shift; stype="${1:-scheme-fidelity}" ;;
+      -m|--mode) shift; mode="${1:-dark}"; printf '%s\n' "$mode" > "$MODE_FILE" ;;
+      -t|--type) shift; stype="${1:-scheme-fidelity}" ;;
       --status) if [ ! -f "$AUTO_FILE" ] || [[ "$(tr -d '[:space:]' < "$AUTO_FILE")" != @(off|0|false) ]]; then echo "on"; else echo "off"; fi; exit 0 ;;
       --enable) printf 'on\n' > "$AUTO_FILE"; exit 0 ;; --disable) printf 'off\n' > "$AUTO_FILE"; exit 0 ;;
       --toggle-auto)
         if [ ! -f "$AUTO_FILE" ] || [[ "$(tr -d '[:space:]' < "$AUTO_FILE")" != @(off|0|false) ]]; then
           printf 'off\n' > "$AUTO_FILE"; omarchy-osd -i "info" -m "Auto-Theme: Off" 2>/dev/null || true; echo "off"; exit 0; fi
-        printf 'on\n' > "$AUTO_FILE"; omarchy-osd -i "info" -m "Auto-Theme: On" 2>/dev/null || true ;; *) wall="$1" ;;
+        printf 'on\n' > "$AUTO_FILE"; omarchy-osd -i "info" -m "Auto-Theme: On" 2>/dev/null || true ;;
+      *) wall="$1" ;;
     esac; shift; done
   if [ "$auto_only" -eq 1 ] && [ -f "$AUTO_FILE" ] && [[ "$(tr -d '[:space:]' < "$AUTO_FILE")" == @(off|0|false) ]]; then exit 0; fi
   [ "$auto_only" -eq 0 ] && [ "$apply_raw" -eq 0 ] && printf 'on\n' > "$AUTO_FILE"
@@ -188,7 +191,9 @@ cmd_menu() { local from_hub=0 cur cur_idx=0 idx=1 s disp var mark vtag chosen=""
   [[ "$chosen" =~ ^[0-9]+$ ]] && [ "$chosen" -lt "${#slugs[@]}" ] && cmd_set "${slugs[$chosen]}"
 }
 case "${1:-}" in
-  matugen) shift; cmd_matugen "$@" ;; set)     shift; cmd_set "$@" ;; menu)    shift; cmd_menu "$@" ;;
+  matugen) shift; cmd_matugen "$@" ;;
+  set)     shift; cmd_set "$@" ;;
+  menu)    shift; cmd_menu "$@" ;;
   next|prev)
     cur="$(get_cur_slug)"; dir=1; [ "$1" = "prev" ] && dir=-1; idx=0
     for i in "${!CANONICAL_ORDER[@]}"; do [ "${CANONICAL_ORDER[$i]}" = "$cur" ] && { idx="$i"; break; }; done
@@ -198,7 +203,8 @@ case "${1:-}" in
     case "${2:-}" in
       --json) if [ -f "$CUR_DIR/colors.json" ]; then cat "$CUR_DIR/colors.json"; else jq --arg s "$cur" '.[$s]' "$PALETTES_FILE"; fi ;;
       --name|--display-name) if [ -f "$CUR_DIR/colors.json" ]; then jq -r '.display_name' "$CUR_DIR/colors.json"; else jq -r --arg s "$cur" '.[$s].display_name' "$PALETTES_FILE"; fi ;;
-      *) printf '%s\n' "$cur" ;; esac ;;
+      *) printf '%s\n' "$cur" ;;
+    esac ;;
   list)
     cur="$(get_cur_slug)"
     case "${2:-}" in
@@ -206,6 +212,7 @@ case "${1:-}" in
       -v|--verbose|--pretty)
         printf '%s %-18s  %-18s  (%-5s)  nvim:%s\n' "$(if [[ "$cur" == @(matugen|dynamic) ]]; then echo '*'; else echo ' '; fi)" "dynamic" "Dynamic Wallpaper" "auto" "matugen"
         for s in "${CANONICAL_ORDER[@]}"; do jq -r --arg s "$s" --arg c "$cur" '.[$s] | "\((if .name==$c then "*" else " " end)) \(.name | . + (" " * (18 - length)))  \(.display_name | . + (" " * (18 - length)))  (\(.variant))  nvim:\(.neovim_colorscheme)"' "$PALETTES_FILE"; done ;;
-      *) printf 'dynamic\n'; printf '%s\n' "${CANONICAL_ORDER[@]}" ;; esac ;;
+      *) printf 'dynamic\n'; printf '%s\n' "${CANONICAL_ORDER[@]}" ;;
+    esac ;;
   *) echo "Usage: omarchy-theme {list|current|set <slug>|next|prev|menu|matugen ...}" >&2; exit 1 ;;
 esac

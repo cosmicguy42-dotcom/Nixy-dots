@@ -1,93 +1,143 @@
-#  Nixy Dots (`/etc/nixos` · `~/.dotfiles`)
+#  Nixy-dots
 
-Reproducible **Omarchy-inspired NixOS + Home Manager flake** structured with a clean, classic flat `/etc/nixos/` layout (`flake.nix`, `config.nix`, `hardware-configuration.nix`, `home.nix`, `modules/*`) and human-readable one-package-per-line `with pkgs; [` lists.
+A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by [Omarchy](https://github.com/basecamp/omarchy), designed to live directly in `/etc/nixos` with a simple, readable file layout.
 
-## Repository Layout (`/etc/nixos`)
+---
+
+## Stack & Features
+
+- **Compositors**: **Hyprland** & **MangoWC** — sharp `0px` corners, thin theme-colored borders, smooth animations, and dual-boot-safe `systemd-boot`.
+- **Status Bar & OSD**: **Quickshell** top bar with workspaces, clock & calendar popup, collapsible system tray, network, Bluetooth, PipeWire audio, live **CPU %**, **RAM %**, and **Battery %** readouts, plus native volume/brightness/toggle OSD overlays (with optional **Waybar** toggle).
+- **Unified Launcher (`Super + Space`)**: Single vertical **Rofi** hub with folder-tree navigation (`Right` / `Enter` to open or run, `Left` to go back, `Esc` to close) covering Apps, Themes, Toggles, Screen Capture, Setup, NixOS management, Clipboard, Emoji, and Keybindings.
+- **Dynamic Theming & Wallpaper Filmstrip**:
+  - **Horizontal Wallpaper Filmstrip (`Super + W`)**: Image-only `16:9` strip over `~/Pictures/wallpaper` powered by `awww`/`swww`.
+  - **Live Palette Sync**: Automatic `matugen` wallpaper palette extraction plus **26 built-in themes** (`tokyo-night`, `catppuccin`, `gruvbox`, `rose-pine`, `kanagawa`, `nord`, `everforest`, `chaos-theory`, `ethereal`, `hackerman`, `matte-black`, etc.) updating the bar, WM borders, Kitty, Foot, Rofi, Btop, Dunst, and Neovim live.
+- **Editor & Terminal**: **LazyVim** with a centered NixOS start screen and NvChad-style live-preview theme switcher (`<leader>th`), **Kitty**, **Foot**, **Fish** + **Starship**, **Yazi**, and **Tmux** (`Alt + d` prefix, top slanted Catppuccin bar).
+
+---
+
+## Directory Layout
 
 ```text
 /etc/nixos/
-├── flake.nix                  # Flake entrypoint (`host`, `username`, `gpuProfile`)
-├── flake.lock                 # Pinned `nixpkgs`, `home-manager` & `helium`
-├── config.nix                 # System config (GPU, TLP, SDDM, Hyprland, Mango, PipeWire, Docker, fonts)
-├── hardware-configuration.nix # Machine disk UUIDs & kernel modules (`nixos-generate-config`)
-├── home.nix                   # User packages (strictly ONE package per line!) + GTK/cursor/MIME
-├── sync-to-etc-nixos.sh       # 1-command installer into `/etc/nixos` (user-owned, no sudo to edit!)
+├── flake.nix                  # Flake inputs & machine settings (host, username, gpuProfile)
+├── flake.lock                 # Pinned dependency versions
+├── config.nix                 # System configuration (GPU, TLP power, SDDM, audio, networking, fonts)
+├── hardware-configuration.nix # Hardware scan & disk UUIDs for the current machine
+├── home.nix                   # User packages (one per line, grouped by category), cursor, GTK & MIME
+├── sync-to-etc-nixos.sh       # Helper script to install/sync the repo into /etc/nixos
 └── modules/
-    ├── hyprland.nix           # 0px Hyprland, Mango seed, keybinds, hyprlock/idle/sunset & Waybar
-    ├── quickshell.nix         # Zero-fork Quickshell bar (`CPU %`, `RAM %`, `Battery %`), OSD & IPC
-    ├── rofi.nix               # Unified 230px × 10 portrait Rofi hub & consolidated `omarchy-ctl`
-    ├── wallpaper.nix          # Horizontal filmstrip QML (`Super+W`) & 480×270 thumbnail cache
-    ├── neovim.nix             # Centered LazyVim dashboard + live 25-theme & `matugen` sync
-    ├── terminal.nix           # Kitty, Foot, Yazi, Starship, Btop, Lazygit, Fastfetch & `M-d` Tmux
-    └── theme.nix              # Single-source `palettes.json` + writable state bootstrap
+    ├── hyprland.nix           # Hyprland, MangoWC config seed, keybinds, hyprlock/idle/sunset & Waybar
+    ├── quickshell.nix         # Quickshell bar, OSD overlay & IPC handlers
+    ├── rofi.nix               # Unified Rofi control hub & desktop helper scripts (omarchy-ctl)
+    ├── wallpaper.nix          # Horizontal wallpaper filmstrip QML & thumbnail cache
+    ├── neovim.nix             # LazyVim config, centered dashboard & live theme/matugen sync
+    ├── terminal.nix           # Kitty, Foot, Tmux (Alt+d + Catppuccin), Starship, Fastfetch & Dunst
+    └── theme.nix              # 25 theme palettes (palettes.json) & theme state bootstrap
 ```
 
 ---
 
-## Install / Copy into `/etc/nixos` on This Machine
+## Deploy on a New NixOS Machine
 
-**Option A — Direct `cp` command** (backs up `/etc/nixos` first, then copies the config straight into `/etc/nixos/`):
-
-```bash
-sudo cp -a /etc/nixos /etc/nixos.bak && sudo cp -rf ~/nixy_dots/. /etc/nixos/ && sudo chown -R "$USER:users" /etc/nixos
-sudo nixos-rebuild switch --flake /etc/nixos#nixos
-```
-
-**Option B — Helper script** (backs up `/etc/nixos`, syncs, sets user ownership & Git `safe.directory`):
-
-```bash
-sudo ~/nixy_dots/sync-to-etc-nixos.sh
-sudo nixos-rebuild switch --flake /etc/nixos#nixos
-```
-
-### Everyday Workflow in `/etc/nixos`
-
-1. **Add or remove user packages** (one package per line, organized by category):
+1. **Clone the repository**:
    ```bash
-   nvim /etc/nixos/home.nix
+   nix-shell -p git --run "git clone https://github.com/cosmicguy42-dotcom/Nixy-dots.git ~/nixy_dots"
    ```
-2. **Edit system-level services/drivers**:
+   *(Or via SSH: `git@github.com:cosmicguy42-dotcom/Nixy-dots.git`)*
+
+2. **Adjust machine settings in `~/nixy_dots/flake.nix`**:
+   Edit `username`, `host`, and `gpuProfile` at the top of `flake.nix`:
+   | `gpuProfile` | Hardware |
+   | :--- | :--- |
+   | `"intel-nvidia-prime"` | Hybrid Intel iGPU + NVIDIA dGPU laptop (check `intelBusId` / `nvidiaBusId` via `lspci`) |
+   | `"nvidia"` | Desktop or single-GPU NVIDIA machine |
+   | `"amd"` | AMD Radeon GPU / APU |
+   | `"intel"` | Intel integrated graphics |
+   | `"generic"` | Any other GPU or VM |
+
+3. **Install into `/etc/nixos` and build**:
+   `sync-to-etc-nixos.sh` backs up the existing `/etc/nixos`, keeps the new machine's real `hardware-configuration.nix`, and gives your user write access to `/etc/nixos`:
    ```bash
-   nvim /etc/nixos/config.nix
-   ```
-3. **Apply changes** (or use `Super + Space` → `NixOS ▸` → `Rebuild`):
-   ```bash
+   sudo ~/nixy_dots/sync-to-etc-nixos.sh
    git -C /etc/nixos add -A
-   sudo nixos-rebuild switch --flake /etc/nixos#nixos
+   sudo nixos-rebuild switch --flake /etc/nixos#nixos --extra-experimental-features "nix-command flakes"
    ```
 
 ---
 
-## Deploying to Another NixOS PC
+## Daily Usage
 
-```bash
-nix-shell -p git --run "git clone git@github.com:cosmicguy42-dotcom/Nixy-dots.git ~/nixy_dots"
-# 1. Keep the new PC's real hardware-configuration.nix:
-cp /etc/nixos/hardware-configuration.nix ~/nixy_dots/hardware-configuration.nix
-# 2. Edit `username` and `gpuProfile` ("generic" | "intel" | "amd" | "nvidia" | "intel-nvidia-prime") in ~/nixy_dots/flake.nix
-# 3. Copy into /etc/nixos/ (or run `sudo ~/nixy_dots/sync-to-etc-nixos.sh`):
-sudo cp -rf ~/nixy_dots/. /etc/nixos/ && sudo chown -R "$USER:users" /etc/nixos
-git -C /etc/nixos add -A
-sudo nixos-rebuild switch --flake /etc/nixos#nixos --extra-experimental-features 'nix-command flakes'
-```
+Because `/etc/nixos` is owned by your user account, you can edit files and run Git commands directly without `sudo`:
+
+- **Add or remove packages**:
+  ```bash
+  nvim /etc/nixos/home.nix
+  git -C /etc/nixos add -A
+  sudo nixos-rebuild switch
+  ```
+- **Edit system settings / services**:
+  ```bash
+  nvim /etc/nixos/config.nix
+  git -C /etc/nixos add -A
+  sudo nixos-rebuild switch
+  ```
+- **Update all flake inputs & packages**:
+  ```bash
+  nix flake update --flake /etc/nixos
+  sudo nixos-rebuild switch
+  ```
+- **Test a package temporarily without installing it**:
+  ```bash
+  nix shell nixpkgs#<package>
+  ```
+- **Commit & push changes to GitHub**:
+  ```bash
+  git -C /etc/nixos add -A
+  git -C /etc/nixos commit -m "Update config"
+  git -C /etc/nixos push
+  ```
 
 ---
 
 ## Keybindings
 
+### Desktop & Windows
 | Shortcut | Action |
 | :--- | :--- |
-| `Super + Return` / `Super + Alt + Return` | Kitty terminal / Terminal in active window CWD |
-| `Super + Space` | Unified `230px × 10` Control Hub & `Apps ▸` (`Right`/`Enter` = open/run, `Left` = back, `Esc` = close) |
-| `Super + W` / `Super + Ctrl + Space` | Horizontal filmstrip wallpaper picker / Cycle next wallpaper |
-| `Super + Shift + T` | Theme switcher (`Matugen Dynamic` + 25 official Omarchy themes) |
-| `Super + Q` / `Super + F` / `Super + O` | Close window / Toggle floating / Pop-out & pin window |
-| `Super + Shift + F` / `Super + Shift + Backspace` | Fullscreen / Toggle Zen `0`-gaps mode |
-| `Super + Shift + Space` | Toggle status bar visibility (`<10ms` Quickshell IPC) |
-| `Super + Alt + I` / `Super + Ctrl + N` | Toggle Stay-Awake inhibitor / Nightlight (`4000K`) |
-| `Super + Ctrl + E` / `Super + Ctrl + V` / `Ctrl + Alt + K` | Emoji picker / Clipboard history / Keybindings cheatsheet |
-| `Super + E` / `Super + Y` / `Super + B` / `Super + N` | `pcmanfm-qt` / `yazi` / `librewolf` / `spotify` |
-| `Super + T` / `Super + L` | Floating `btop` / Lock screen (`omarchy-lock`) |
-| `XF86AudioRaise/LowerVolume` / Bar Wheel | Fine `±1%` PipeWire volume step + native OSD |
-| `Print` / `Super + Print` / `Alt + Print` | Smart screenshot + `satty` / Fullscreen / Screen record |
-| `Super + Ctrl + Print` / `Super + Shift + Print` | OCR region (`tesseract`) / Color picker (`hyprpicker`) |
+| `Super + Space` | **Control Menu & Apps** (`Right` / `Enter` open, `Left` back, `Esc` close) |
+| `Super + Return` | Open Kitty terminal |
+| `Super + Alt + Return` | Open Kitty in the focused window's working directory |
+| `Super + W` | Horizontal wallpaper filmstrip (`h` / `l` or arrows, `Enter` apply) |
+| `Super + Ctrl + Space` | Cycle next wallpaper in `~/Pictures/wallpaper` |
+| `Super + Shift + T` | Theme switcher (`Dynamic` + 26 built-in themes) |
+| `Super + B` / `Super + N` | Open LibreWolf / Open Spotify |
+| `Super + E` / `Super + Y` | Open `pcmanfm-qt` / Open `yazi` |
+| `Super + Q` | Close focused window |
+| `Super + F` / `Super + Shift + F` | Toggle floating window / Toggle fullscreen |
+| `Super + O` | Pop out, center & pin floating window |
+| `Super + L` | Lock screen |
+| `Super + 1..0` | Switch to workspace `1..10` (`+ Shift` to move window) |
+| `Super + LMB` / `Super + RMB` | Move / Resize window with mouse |
+
+### Utilities, Toggles & Capture
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + Alt + K` | Searchable keybindings cheatsheet |
+| `Super + Ctrl + V` / `Super + Ctrl + E` | Clipboard history / Emoji picker |
+| `Super + Shift + Space` | Switch keyboard layout (Mango) / Toggle bar (Hyprland) |
+| `Super + Shift + Backspace` | Toggle Zen `0`-gaps mode |
+| `Super + Alt + I` / `Super + Ctrl + N` | Toggle Stay-Awake inhibitor / Toggle Nightlight (`4000K`) |
+| `Super + Ctrl + Alt + ,` | Toggle Do Not Disturb (Dunst) |
+| `Print` / `Super + Print` | Region screenshot (`satty`) / Fullscreen screenshot |
+| `Alt + Print` | Toggle screen recording |
+| `Super + Ctrl + Print` / `Super + Shift + Print` | OCR text to clipboard / Color picker (`hyprpicker`) |
+| `XF86AudioRaise/LowerVolume` | Adjust volume by `±1%` (with OSD) |
+
+### Neovim & Tmux
+| Shortcut | Action |
+| :--- | :--- |
+| `<Space>th` / `:ThemeSwitcher` | NvChad-style live-preview theme switcher in Neovim |
+| `<Space>tO` | Re-sync Neovim to active system/wallpaper theme |
+| `<Space>e` | Toggle Neo-tree file explorer |
+| `Alt + d` | Tmux prefix (`Alt + d` then `b` / `n` for prev/next window, `r` to reload) |

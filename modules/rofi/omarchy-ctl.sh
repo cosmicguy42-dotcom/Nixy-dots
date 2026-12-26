@@ -96,7 +96,8 @@ do_brightness() { if [ "${1:-}" = "--kbd" ]; then
                     elif [ "$cur" -le 5 ]; then brightnessctl --class=backlight set 1%- >/dev/null 2>&1 || true
                     else brightnessctl --class=backlight set 5%- >/dev/null 2>&1 || true; fi ;;
     max|100%) brightnessctl --class=backlight set 100% >/dev/null 2>&1 || true ;;
-    min|1%) brightnessctl --class=backlight set 1% >/dev/null 2>&1 || true ;; status|--status) printf '%s%%\n' "$cur"; return 0 ;;
+    min|1%) brightnessctl --class=backlight set 1% >/dev/null 2>&1 || true ;;
+    status|--status) printf '%s%%\n' "$cur"; return 0 ;;
     *) brightnessctl --class=backlight set "$c" >/dev/null 2>&1 || true ;;
   esac
   cur="$(bpct)"; do_osd -i "brightness" -p "$cur" -m "${cur}%"; }
@@ -257,7 +258,12 @@ do_monitor_scale() { local scales=(1 1.2 1.25 1.5 1.75 2)
       ch="$(printf '%s\n' "${lines[@]}" | rofi_sub "$fh" "  Scale" -selected-row "$sel")"
       ch="${ch#●  }"; ch="${ch#   }"; ch="${ch%x}"; [ -n "$ch" ] && asc "$ch" ;;
   esac; }
-do_screenshot() { local dir="${OMARCHY_SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}" mode="${1:-smart}" fpid="" geom="" file
+await_menu_clear() { local had="${OMARCHY_FROM_MENU:-0}" i=0
+  while pgrep -u "$UID_NUM" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 && [ "$i" -lt 50 ]; do
+    had=1; sleep 0.02; i=$((i + 1)); done
+  if [ "$had" = "1" ]; then sleep 0.35; fi; }
+do_screenshot() { await_menu_clear
+  local dir="${OMARCHY_SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}" mode="${1:-smart}" fpid="" geom="" file
   mkdir -p "$dir"; file="$dir/Screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png"
   trap '[ -n "${fpid:-}" ] && kill "$fpid" 2>/dev/null || true' EXIT
   case "$mode" in
@@ -273,7 +279,8 @@ do_screenshot() { local dir="${OMARCHY_SCREENSHOT_DIR:-$HOME/Pictures/Screenshot
     window)
       if pgrep -u "$UID_NUM" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then geom="$(mmsg get focusing-client 2>/dev/null | jq -r 'if .x!=null then "\(.x),\(.y) \(.width)x\(.height)" else empty end' || true)"
       elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then geom="$(hyprctl activewindow -j 2>/dev/null | jq -r 'if .at then "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])" else empty end' || true)"; fi
-      if [ -n "$geom" ]; then grim -g "$geom" "$file"; else grim "$file"; fi ;; *) grim "$file" ;;
+      if [ -n "$geom" ]; then grim -g "$geom" "$file"; else grim "$file"; fi ;;
+    *) grim "$file" ;;
   esac
   [ -f "$file" ] && { wl-copy < "$file" || true; notify-send -u low -t 3000 -a "NixOS Capture" -i "$file" -h string:x-dunst-stack-tag:omarchy-screenshot "  Screenshot Saved" "$(basename "$file")" >/dev/null 2>&1 || true; echo "$file"; }; }
 do_screenrecord() {
@@ -290,6 +297,7 @@ do_screenrecord() {
     fi; return 0; fi
   local fs=0 da=0 ma=0 geom="" adev="" out
   while [ $# -gt 0 ]; do case "$1" in full|fullscreen|--fullscreen|-f) fs=1 ;; desktop-audio|--with-desktop-audio) da=1 ;; both-audio|--with-microphone-audio|--with-audio) da=1; ma=1 ;; esac; shift; done
+  await_menu_clear
   [ "$fs" -eq 0 ] && { geom="$(slurp 2>/dev/null)" || exit 0; [ -n "$geom" ] || exit 0; }
   clean_mods
   if [ "$da" -eq 1 ] && command -v pactl >/dev/null 2>&1; then
@@ -304,7 +312,8 @@ do_screenrecord() {
   elif command -v wl-screenrec >/dev/null 2>&1; then [ -n "$adev" ] && ra+=(--audio --audio-device "$adev"); nohup wl-screenrec "${ra[@]}" >/dev/null 2>&1 &
   else clean_mods; rm -f "$sf"; exit 1; fi
   sleep 0.15; qs_indicators_refresh; do_osd -i "recording" -m "Recording Started"; }
-do_scan_region() { local mode="$1" bin="$2" label="$3" fpid="" geom txt=""
+do_scan_region() { await_menu_clear
+  local mode="$1" bin="$2" label="$3" fpid="" geom txt=""
   command -v "$bin" >/dev/null 2>&1 || { notify-send -u normal -i nix-snowflake "  $label" "$bin is not installed" >/dev/null 2>&1 || true; exit 1; }
   trap '[ -n "${fpid:-}" ] && kill "$fpid" 2>/dev/null || true' EXIT
   command -v hyprpicker >/dev/null 2>&1 && { hyprpicker -r -z >/dev/null 2>&1 & fpid="$!"; sleep 0.1; }
@@ -381,26 +390,40 @@ do_nixos() { local fdir="/etc/nixos"
         *"Rebuild"*) do_nixos rebuild ;; *"Update"*) do_nixos update ;; *"Rollback"*) do_nixos rollback ;;
         *"Clean"*) do_nixos gc ;; *"Generations"*) do_nixos generations ;;
         *"Packages"*) nohup kitty -e nvim "$(if [ -f "$fdir/home.nix" ]; then echo "$fdir/home.nix"; else echo "$fdir/flake.nix"; fi)" >/dev/null 2>&1 & ;;
-        *"Edit Flake"*) nohup kitty -e nvim "$fdir/flake.nix" >/dev/null 2>&1 & ;; esac ;;
+        *"Edit Flake"*) nohup kitty -e nvim "$fdir/flake.nix" >/dev/null 2>&1 & ;;
+      esac ;;
   esac; }
 TOOL="${0##*/}"
 [ "$TOOL" = "omarchy-ctl" ] && { TOOL="${1:-}"; shift || true; }
 case "$TOOL" in
-  swww)                      exec awww "$@" ;; swww-daemon)               exec awww-daemon "$@" ;;
+  swww)                      exec awww "$@" ;;
+  swww-daemon)               exec awww-daemon "$@" ;;
   set-theme)                 case "${1:-}" in -m|--menu|menu) exec omarchy-theme menu ;; -l|--list|list) shift; exec omarchy-theme list "$@" ;; -c|--current|current) shift; exec omarchy-theme current "$@" ;; "") exec omarchy-theme set tokyo-night ;; *) exec omarchy-theme set "$@" ;; esac ;;
   omarchy-matugen)           exec omarchy-theme matugen "$@" ;;
   cycle-wallpaper)           if [ "${1:-}" = "--restore" ]; then exec omarchy-wallpaper restore; else exec omarchy-wallpaper "${1:-next}"; fi ;;
-  omarchy-wallpaper-picker)  exec omarchy-wallpaper menu "$@" ;; omarchy-osd)               do_osd "$@" ;;
-  omarchy-audio-volume)      do_audio_volume "$@" ;; omarchy-audio-switch)      do_audio_switch "$@" ;;
-  omarchy-brightness)        do_brightness "$@" ;; omarchy-toggle-idle)       do_toggle_idle "$@" ;;
-  omarchy-toggle-nightlight) do_toggle_nightlight "$@" ;; omarchy-toggle-dnd)        do_toggle_dnd "$@" ;;
-  omarchy-toggle-gaps)       do_toggle_gaps "$@" ;; omarchy-window-pop)        do_window_pop ;;
-  omarchy-bar-toggle)        do_bar_toggle "$@" ;; omarchy-font)              do_font "$@" ;;
-  omarchy-powerprofile)      do_powerprofile "$@" ;; omarchy-monitor-scale)     do_monitor_scale "$@" ;;
-  omarchy-screenshot)        do_screenshot "$@" ;; omarchy-screenrecord)      do_screenrecord "$@" ;;
-  omarchy-ocr)               do_scan_region ocr tesseract "OCR" ;; omarchy-qr)                do_scan_region qr zbarimg "QR" ;;
-  omarchy-clipboard)         do_clipboard "$@" ;; omarchy-emoji)             do_emoji "$@" ;;
-  omarchy-keybinds)          do_keybinds "$@" ;; omarchy-webapp)            do_webapp "$@" ;; omarchy-nixos)             do_nixos "$@" ;;
+  omarchy-wallpaper-picker)  exec omarchy-wallpaper menu "$@" ;;
+  omarchy-osd)               do_osd "$@" ;;
+  omarchy-audio-volume)      do_audio_volume "$@" ;;
+  omarchy-audio-switch)      do_audio_switch "$@" ;;
+  omarchy-brightness)        do_brightness "$@" ;;
+  omarchy-toggle-idle)       do_toggle_idle "$@" ;;
+  omarchy-toggle-nightlight) do_toggle_nightlight "$@" ;;
+  omarchy-toggle-dnd)        do_toggle_dnd "$@" ;;
+  omarchy-toggle-gaps)       do_toggle_gaps "$@" ;;
+  omarchy-window-pop)        do_window_pop ;;
+  omarchy-bar-toggle)        do_bar_toggle "$@" ;;
+  omarchy-font)              do_font "$@" ;;
+  omarchy-powerprofile)      do_powerprofile "$@" ;;
+  omarchy-monitor-scale)     do_monitor_scale "$@" ;;
+  omarchy-screenshot)        do_screenshot "$@" ;;
+  omarchy-screenrecord)      do_screenrecord "$@" ;;
+  omarchy-ocr)               do_scan_region ocr tesseract "OCR" ;;
+  omarchy-qr)                do_scan_region qr zbarimg "QR" ;;
+  omarchy-clipboard)         do_clipboard "$@" ;;
+  omarchy-emoji)             do_emoji "$@" ;;
+  omarchy-keybinds)          do_keybinds "$@" ;;
+  omarchy-webapp)            do_webapp "$@" ;;
+  omarchy-nixos)             do_nixos "$@" ;;
   omarchy-lock)              [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl switchxkblayout all 0 >/dev/null 2>&1 || true; pidof hyprlock >/dev/null 2>&1 || exec hyprlock ;;
   omarchy-about)             exec omarchy-launch-or-focus "About NixOS" kitty --class floating-tui -T "About NixOS" sh -c 'clear; echo ""; fastfetch 2>/dev/null || uname -a; printf "\n  Press Enter to close..."; IFS= read -r _' ;;
   omarchy-launch-or-focus)
@@ -418,5 +441,6 @@ case "$TOOL" in
         for gc in $(cat "/proc/$ch/task/"*/children 2>/dev/null || true) "$ch"; do
           d="$(readlink -f "/proc/$gc/cwd" 2>/dev/null || true)"
           [ -n "$d" ] && [ -d "$d" ] && { printf '%s\n' "$d"; exit 0; }; done; done; fi
-    printf '%s\n' "$HOME" ;; *) echo "omarchy-ctl: unknown command '$TOOL'" >&2; exit 1 ;;
+    printf '%s\n' "$HOME" ;;
+  *) echo "omarchy-ctl: unknown command '$TOOL'" >&2; exit 1 ;;
 esac

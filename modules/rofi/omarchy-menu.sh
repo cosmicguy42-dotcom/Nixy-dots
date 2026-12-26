@@ -61,9 +61,13 @@ menu_style() { local sel=0 idx rc cbar amat
     rc=0; idx="$(printf '%s\n' "󰔎  Theme  ▸" "  Font  ▸" "󰸉  Wallpaper" "󰏘  Dynamic Theme" "󱠂  Auto ($amat)" "󱂬  Bar ($cbar)" | rofi_hub_index "  Style" "$sel" 1)" || rc=$?
     [ "$rc" -eq 10 ] && return 10; [ "$rc" -ne 0 ] && exit 0; sel="${idx:-0}"
     case "$idx" in
-      0) run_child omarchy-theme menu --from-hub || continue ;; 1) run_child omarchy-font menu --from-hub || continue ;;
-      2) exec omarchy-wallpaper menu ;; 3) exec omarchy-matugen ;; 4) exec omarchy-matugen --toggle-auto ;;
-      5) exec omarchy-bar-toggle toggle ;; *) exit 0 ;;
+      0) run_child omarchy-theme menu --from-hub || continue ;;
+      1) run_child omarchy-font menu --from-hub || continue ;;
+      2) exec omarchy-wallpaper menu ;;
+      3) exec omarchy-matugen ;;
+      4) exec omarchy-matugen --toggle-auto ;;
+      5) exec omarchy-bar-toggle toggle ;;
+      *) exit 0 ;;
     esac; done; }
 menu_toggle() { local aw="off" nl="off" dn="off" gp="on" bv="on" idx rc=0
   [ -f "$HOME/.local/state/omarchy/indicators/stay-awake" ] && aw="on"
@@ -81,34 +85,42 @@ menu_toggle() { local aw="off" nl="off" dn="off" gp="on" bv="on" idx rc=0
 menu_capture() { local idx rc=0
   idx="$(printf '%s\n' "󰩭  Screenshot" "󰹑  Full Screen" "󰻂  Record" "󰍬  Rec + Audio" "󰈈  OCR Text" "󰐲  Scan QR" "󰈊  Color Pick" | rofi_hub_index "  Capture" 0 1)" || rc=$?
   [ "$rc" -eq 10 ] && return 10; [ "$rc" -ne 0 ] && exit 0
+  export OMARCHY_FROM_MENU=1
   case "$idx" in
     0) exec omarchy-screenshot smart ;; 1) exec omarchy-screenshot full ;;
-    2) exec omarchy-screenrecord region ;; 3) exec omarchy-screenrecord both-audio ;; 4) exec omarchy-ocr ;; 5) exec omarchy-qr ;;
-    6) nohup hyprpicker -a >/dev/null 2>&1 & exit 0 ;; *) exit 0 ;;
+    2) exec omarchy-screenrecord region ;; 3) exec omarchy-screenrecord both-audio ;;
+    4) exec omarchy-ocr ;; 5) exec omarchy-qr ;;
+    6) nohup sh -c 'sleep 0.35; exec hyprpicker -a' >/dev/null 2>&1 & exit 0 ;; *) exit 0 ;;
   esac; }
 menu_setup() { local sel=0 idx rc
   while true; do
     rc=0; idx="$(printf '%s\n' "󰈎  Power  ▸" "󰍹  Scale  ▸" "󰖟  Add WebApp" "󰆴  Del WebApp  ▸" "  Packages" "  NixOS Flake" "󰖲  Hyprland" "󰖲  Mango" "  Quickshell" "  Neovim" | rofi_hub_index "  Setup" "$sel" 1)" || rc=$?
     [ "$rc" -eq 10 ] && return 10; [ "$rc" -ne 0 ] && exit 0; sel="${idx:-0}"
     case "$idx" in
-      0) run_child omarchy-powerprofile menu --from-hub || continue ;; 1) run_child omarchy-monitor-scale menu --from-hub || continue ;;
-      2) exec omarchy-webapp install ;; 3) run_child omarchy-webapp remove --from-hub || continue ;;
+      0) run_child omarchy-powerprofile menu --from-hub || continue ;;
+      1) run_child omarchy-monitor-scale menu --from-hub || continue ;;
+      2) exec omarchy-webapp install ;;
+      3) run_child omarchy-webapp remove --from-hub || continue ;;
       4) open_ed "$(home_file)"; exit 0 ;; 5) open_ed "$(flake_file)"; exit 0 ;;
       6) open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;; 7) open_ed "$HOME/.config/mango/config.conf"; exit 0 ;;
-      8) open_ed "$HOME/.config/quickshell/shell.qml"; exit 0 ;; 9) open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;; *) exit 0 ;;
+      8) open_ed "$HOME/.config/quickshell/shell.qml"; exit 0 ;; 9) open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;;
+      *) exit 0 ;;
     esac; done; }
 menu_nixos() { local idx rc=0
   idx="$(printf '%s\n' "  Rebuild" "󰚰  Update" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" "  Packages" "  Edit Flake" | rofi_hub_index "  NixOS" 0 1)" || rc=$?
   [ "$rc" -eq 10 ] && return 10; [ "$rc" -ne 0 ] && exit 0
   case "$idx" in
-    0) exec omarchy-nixos rebuild ;; 1) exec omarchy-nixos update ;; 2) exec omarchy-nixos rollback ;; 3) exec omarchy-nixos gc ;;
-    4) exec omarchy-nixos generations ;; 5) open_ed "$(home_file)"; exit 0 ;; 6) open_ed "$(flake_file)"; exit 0 ;; *) exit 0 ;;
+    0) exec omarchy-nixos rebuild ;; 1) exec omarchy-nixos update ;;
+    2) exec omarchy-nixos rollback ;; 3) exec omarchy-nixos gc ;;
+    4) exec omarchy-nixos generations ;; 5) open_ed "$(home_file)"; exit 0 ;;
+    6) open_ed "$(flake_file)"; exit 0 ;; *) exit 0 ;;
   esac; }
 menu_system() { local idx rc=0
   idx="$(printf '%s\n' "  About" "  Lock" "󰒲  Suspend" "󰑓  Reboot" "󰐥  Shutdown" "󰍃  Logout" | rofi_hub_index "  System" 0 1)" || rc=$?
   [ "$rc" -eq 10 ] && return 10; [ "$rc" -ne 0 ] && exit 0
   case "$idx" in
-    0) exec omarchy-about ;; 1) exec omarchy-lock ;; 2) exec systemctl suspend ;; 3) exec systemctl reboot ;; 4) exec systemctl poweroff ;;
+    0) exec omarchy-about ;; 1) exec omarchy-lock ;;
+    2) exec systemctl suspend ;; 3) exec systemctl reboot ;; 4) exec systemctl poweroff ;;
     5) if pgrep -u "$(id -u)" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then mmsg dispatch quit
        elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then hyprctl dispatch exit
        else loginctl terminate-user "$USER"; fi; exit 0 ;;
@@ -131,31 +143,50 @@ main_menu() { local sel=0 idx rc
     [[ "$idx" =~ ^[0-9]+$ ]] && [ "$idx" -lt "${#ROOT_ITEMS[@]}" ] || exit 0
     sel="$idx"
     case "${ROOT_ITEMS[$idx]}" in
-      "󰀻  Apps  ▸")          menu_apps || continue ;; "󰔎  Style  ▸")         menu_style || continue ;;
-      "󰔡  Toggle  ▸")        menu_toggle || continue ;; "󰄀  Capture  ▸")       menu_capture || continue ;;
-      "󰒓  Setup  ▸")         menu_setup || continue ;; "  NixOS  ▸")         menu_nixos || continue ;;
+      "󰀻  Apps  ▸")          menu_apps || continue ;;
+      "󰔎  Style  ▸")         menu_style || continue ;;
+      "󰔡  Toggle  ▸")        menu_toggle || continue ;;
+      "󰄀  Capture  ▸")       menu_capture || continue ;;
+      "󰒓  Setup  ▸")         menu_setup || continue ;;
+      "  NixOS  ▸")         menu_nixos || continue ;;
       "󰅌  Clipboard  ▸")     run_child omarchy-clipboard --from-hub || continue ;;
       "󰞅  Emoji  ▸")         run_child omarchy-emoji --from-hub || continue ;;
-      "  Keybinds  ▸")      run_child omarchy-keybinds --from-hub || continue ;; "󰐥  System  ▸")        menu_system || continue ;;
+      "  Keybinds  ▸")      run_child omarchy-keybinds --from-hub || continue ;;
+      "󰐥  System  ▸")        menu_system || continue ;;
       "󰔎  Theme  ▸")         run_child omarchy-theme menu --from-hub || continue ;;
-      "  Font  ▸")          run_child omarchy-font menu --from-hub || continue ;; *"Dynamic Theme"*)     exec omarchy-matugen ;;
-      *"Auto-Theme"*)        exec omarchy-matugen --toggle-auto ;; *"Wallpaper"*)         exec omarchy-wallpaper menu ;;
-      *"Stay Awake"*)        exec omarchy-toggle-idle ;; *"Nightlight"*)        exec omarchy-toggle-nightlight ;;
-      *"Do Not Disturb"*)    exec omarchy-toggle-dnd ;; *"Hide / Show Bar"*)   exec omarchy-bar-toggle visibility ;;
-      *"Zen Gaps"*)          exec omarchy-toggle-gaps ;; *"Audio Output"*)      exec omarchy-audio-switch ;;
+      "  Font  ▸")          run_child omarchy-font menu --from-hub || continue ;;
+      *"Dynamic Theme"*)     exec omarchy-matugen ;;
+      *"Auto-Theme"*)        exec omarchy-matugen --toggle-auto ;;
+      *"Wallpaper"*)         exec omarchy-wallpaper menu ;;
+      *"Stay Awake"*)        exec omarchy-toggle-idle ;;
+      *"Nightlight"*)        exec omarchy-toggle-nightlight ;;
+      *"Do Not Disturb"*)    exec omarchy-toggle-dnd ;;
+      *"Hide / Show Bar"*)   exec omarchy-bar-toggle visibility ;;
+      *"Zen Gaps"*)          exec omarchy-toggle-gaps ;;
+      *"Audio Output"*)      exec omarchy-audio-switch ;;
       "󰈎  Power  ▸")         run_child omarchy-powerprofile menu --from-hub || continue ;;
       "󰍹  Scale  ▸")         run_child omarchy-monitor-scale menu --from-hub || continue ;;
-      *"Full Screen"*)       exec omarchy-screenshot full ;; *"Screenshot"*)        exec omarchy-screenshot smart ;;
-      *"Rec + Audio"*)       exec omarchy-screenrecord both-audio ;; *"Record"*)            exec omarchy-screenrecord region ;;
-      *"OCR Text"*)          exec omarchy-ocr ;; *"Scan QR"*)           exec omarchy-qr ;;
-      *"Color Pick"*)        nohup hyprpicker -a >/dev/null 2>&1 & exit 0 ;; *"Add WebApp"*)        exec omarchy-webapp install ;;
-      *"Del WebApp"*)        run_child omarchy-webapp remove --from-hub || continue ;; *"NixOS Rebuild"*)     exec omarchy-nixos rebuild ;;
-      *"NixOS Update"*)      exec omarchy-nixos update ;; *"NixOS Clean"*)       exec omarchy-nixos gc ;;
-      *"About NixOS"*)       exec omarchy-about ;; *"NixOS Packages"*)    open_ed "$(home_file)"; exit 0 ;;
-      *"NixOS Flake"*)       open_ed "$(flake_file)"; exit 0 ;; *"Hyprland Conf"*)     open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;;
+      *"Full Screen"*)       OMARCHY_FROM_MENU=1 exec omarchy-screenshot full ;;
+      *"Screenshot"*)        OMARCHY_FROM_MENU=1 exec omarchy-screenshot smart ;;
+      *"Rec + Audio"*)       OMARCHY_FROM_MENU=1 exec omarchy-screenrecord both-audio ;;
+      *"Record"*)            OMARCHY_FROM_MENU=1 exec omarchy-screenrecord region ;;
+      *"OCR Text"*)          OMARCHY_FROM_MENU=1 exec omarchy-ocr ;;
+      *"Scan QR"*)           OMARCHY_FROM_MENU=1 exec omarchy-qr ;;
+      *"Color Pick"*)        nohup sh -c 'sleep 0.35; exec hyprpicker -a' >/dev/null 2>&1 & exit 0 ;;
+      *"Add WebApp"*)        exec omarchy-webapp install ;;
+      *"Del WebApp"*)        run_child omarchy-webapp remove --from-hub || continue ;;
+      *"NixOS Rebuild"*)     exec omarchy-nixos rebuild ;;
+      *"NixOS Update"*)      exec omarchy-nixos update ;;
+      *"NixOS Clean"*)       exec omarchy-nixos gc ;;
+      *"About NixOS"*)       exec omarchy-about ;;
+      *"NixOS Packages"*)    open_ed "$(home_file)"; exit 0 ;;
+      *"NixOS Flake"*)       open_ed "$(flake_file)"; exit 0 ;;
+      *"Hyprland Conf"*)     open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;;
       *"Mango Conf"*)        open_ed "$HOME/.config/mango/config.conf"; exit 0 ;;
-      *"Neovim Conf"*)       open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;; *"Lock Screen"*)       exec omarchy-lock ;;
-      *"Suspend"*)           exec systemctl suspend ;; *"Reboot"*)            exec systemctl reboot ;;
+      *"Neovim Conf"*)       open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;;
+      *"Lock Screen"*)       exec omarchy-lock ;;
+      *"Suspend"*)           exec systemctl suspend ;;
+      *"Reboot"*)            exec systemctl reboot ;;
       *"Shutdown"*)          exec systemctl poweroff ;;
     esac; done; }
 [ "${1:-}" = "--list" ] && { printf '%s\n' "${ROOT_ITEMS[@]}"; exit 0; }

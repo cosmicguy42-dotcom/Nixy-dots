@@ -44,7 +44,7 @@ in
     # --- Messages & Communication ---
     signal-desktop
 
-    # --- Media, Gaming, Art & Notes ---
+    # --- Media, Gaming ---
     spotify
 
     # --- Terminal UI (TUI) & Fun CLI ---
@@ -66,10 +66,8 @@ in
 
     # --- Terminal, Shells & Multiplexer ---
     kitty
-    foot
     tmux
     fish
-    dash
     starship
 
     # --- Hypr / Mango / Wayland Desktop Ecosystem ---
@@ -118,14 +116,6 @@ in
     bibata-cursors
     inotify-tools
     wlogout
-
-    # --- X11 / dwm Compatibility Utilities ---
-    feh
-    xclip
-    xsetroot
-    xrandr
-    xinit
-    xrdb
 
     # --- GUI Utilities & File Management ---
     kdePackages.ark
