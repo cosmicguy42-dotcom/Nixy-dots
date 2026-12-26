@@ -6,7 +6,7 @@ Minimal, 100% reproducible **Omarchy-inspired NixOS + Home Manager flake** built
 
 - **Sharp `0px` Hyprland + MangoWC**: `1.0`/`0.92` opacity, snappy Bezier animations, PiP & `Super+O` pop-out rules, dual-boot-safe `systemd-boot` (`canTouchEfiVariables = false`), TLP + RAPL power hooks, and multi-PC `gpuProfile` drivers.
 - **Zero-Fork Quickshell Bar + Native OSD**: Event-driven `FileView` (`/proc/stat`, `/proc/meminfo`, `/proc/loadavg`, `colors.json`) + reactive `Pipewire`/`UPower`/`Mpris`/`Bluetooth` (`<= 4 forks/min`), visible `CPU %`, `RAM %`, and `Battery %`, `±1%` volume step, and `<10ms` visibility toggle.
-- **Unified `Super + Space` Folder-Tree Hub**: `300px × 6 lines` `0px`-corner Rofi hub with native `Apps ▸` subfolder and `Right`/`Left` arrow tree navigation.
+- **Unified `Super + Space` Folder-Tree Hub**: `230px × 10 lines` `0px`-corner portrait Rofi hub with native `Apps ▸` subfolder and `Right`/`Left` arrow tree navigation.
 - **Image-Only Horizontal Filmstrip (`Super + W`)**: `16:9` centered `0px`-corner QML filmstrip backed by `480×270` cached thumbnails (`swww` `0.4s` fade + live `matugen` palette sync).
 - **Single-Source 25-Theme Engine + Centered LazyVim**: Single `palettes.json` + consolidated `omarchy-ctl` multi-call suite driving Kitty, Foot, Quickshell, Waybar, Rofi, Btop, Dunst, Hyprland, Mango, and Neovim (`width = 60` ` NIXOS` dashboard + high-contrast `Visual` mode).
 
@@ -50,7 +50,7 @@ sudo nixos-rebuild switch --flake ~/.dotfiles#desktop --extra-experimental-featu
 └── modules/
     ├── hyprland.nix           # 0px Hyprland, Mango seed, keybinds, hyprlock/idle/sunset & Waybar
     ├── quickshell.nix         # Zero-fork Quickshell bar, OSD & IPC endpoints
-    ├── rofi.nix               # Unified 300px × 6 Rofi hub & consolidated `omarchy-ctl` scripts
+    ├── rofi.nix               # Unified 230px × 10 Rofi hub & consolidated `omarchy-ctl` scripts
     ├── wallpaper.nix          # Horizontal filmstrip QML & 480×270 thumbnail cache
     ├── neovim.nix             # Centered LazyVim dashboard + live 25-theme & `matugen` sync
     ├── terminal.nix           # Kitty, Foot, Yazi, Starship, Btop, Lazygit, Fastfetch & `M-d` Tmux
@@ -64,7 +64,7 @@ sudo nixos-rebuild switch --flake ~/.dotfiles#desktop --extra-experimental-featu
 | Shortcut | Action |
 | :--- | :--- |
 | `Super + Return` / `Super + Alt + Return` | Kitty terminal / Terminal in active window CWD |
-| `Super + Space` | Unified `300px × 6` Control Hub & `Apps ▸` (`Right`/`Enter` = open/run, `Left` = back, `Esc` = close) |
+| `Super + Space` | Unified `230px × 10` Control Hub & `Apps ▸` (`Right`/`Enter` = open/run, `Left` = back, `Esc` = close) |
 | `Super + W` / `Super + Ctrl + Space` | Horizontal filmstrip wallpaper picker / Cycle next wallpaper |
 | `Super + Shift + T` | Theme switcher (`Matugen Dynamic` + 25 official Omarchy themes) |
 | `Super + Q` / `Super + F` / `Super + O` | Close window / Toggle floating / Pop-out & pin window |

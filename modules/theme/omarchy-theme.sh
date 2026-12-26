@@ -171,12 +171,12 @@ cmd_menu() { local from_hub=0 cur cur_idx=0 idx=1 s disp var mark vtag chosen=""
     pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' || true; exit 0; fi
   cur="$(get_cur_slug)"
   local slugs=("dynamic") entries=()
-  if [[ "$cur" == @(dynamic|matugen) ]]; then entries+=("$(printf '󰄬 %-18s 󰸉' "Dynamic")"); else entries+=("$(printf '󰄰 %-18s 󰸉' "Dynamic")"); fi
+  if [[ "$cur" == @(dynamic|matugen) ]]; then entries+=("$(printf '󰄬 %-16s 󰸉' "Dynamic")"); else entries+=("$(printf '󰄰 %-16s 󰸉' "Dynamic")"); fi
   while IFS=$'\t' read -r s disp var; do
     slugs+=("$s")
     if [ "$s" = "$cur" ]; then mark="󰄬"; cur_idx="$idx"; else mark="󰄰"; fi
     if [ "$var" = "light" ]; then vtag="󰖨"; else vtag="󰖔"; fi
-    entries+=("$(printf '%s %-18s %s' "$mark" "$disp" "$vtag")"); idx=$((idx + 1))
+    entries+=("$(printf '%s %-16s %s' "$mark" "$disp" "$vtag")"); idx=$((idx + 1))
   done < <(jq -r --argjson ord "$(printf '%s\n' "${CANONICAL_ORDER[@]}" | jq -R . | jq -s .)" '$ord[] as $k | .[$k] | [.name, .display_name, .variant] | @tsv' "$PALETTES_FILE")
   local rasi="$HOME/.config/rofi/omarchy-theme.rasi"
   local args=(-dmenu -i -no-custom -format "i" -selected-row "$cur_idx" -a "$cur_idx" -p "  Theme"

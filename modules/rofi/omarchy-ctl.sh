@@ -205,10 +205,13 @@ do_font() {
       quickshell-bar status >/dev/null 2>&1 && { nohup quickshell-bar restart >/dev/null 2>&1 & } || true
       do_osd -i "font" -m "Font: ${fam}"; printf '%s\n' "$fam" ;;
     menu)
-      local fh=0 cur entries=() f sel=0 i=0 ch; [ "${2:-}" = "--from-hub" ] && fh=1; cur="$(cur_f)"
-      while IFS= read -r f; do [ -n "$f" ] || continue; [ "$f" = "$cur" ] && { entries+=("●  $f"); sel="$i"; } || entries+=("   $f"); i=$((i+1)); done < <(lst_f)
-      ch="$(printf '%s\n' "${entries[@]}" | rofi_sub "$fh" "  Font" -selected-row "$sel")"
-      ch="${ch#●  }"; ch="${ch#   }"; [ -n "$ch" ] && do_font set "$ch" ;;
+      local fh=0 cur fams=() entries=() f sh sel=0 i=0 idx; [ "${2:-}" = "--from-hub" ] && fh=1; cur="$(cur_f)"
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue; fams+=("$f"); sh="$f"; [ "${#sh}" -gt 18 ] && sh="${sh:0:17}…"
+        if [ "$f" = "$cur" ]; then entries+=("●  $sh"); sel="$i"; else entries+=("   $sh"); fi; i=$((i+1))
+      done < <(lst_f)
+      idx="$(printf '%s\n' "${entries[@]}" | rofi_sub "$fh" "  Font" -format "i" -selected-row "$sel")"
+      [[ "$idx" =~ ^[0-9]+$ ]] && [ "$idx" -lt "${#fams[@]}" ] && do_font set "${fams[$idx]}" ;;
   esac; }
 do_powerprofile() {
   mkdir -p "$HOME/.local/state/omarchy"; local sf="$HOME/.local/state/omarchy/power-profile" profs=(power-saver balanced performance)
@@ -331,7 +334,7 @@ do_keybinds() { local mode="auto" pr=0 fh=0 a wm="MangoWC" ent ch
   else
     ent="$(awk '/^bind[a-z]*=/{l=substr($0,index($0,"=")+1);n=split(l,p,",");if(n>=3){a="";for(i=4;i<=n;i++)a=a(i>4?",":"")p[i];printf "%-26s  →  %s\n",(p[1]=="NONE"||p[1]==""?p[2]:p[1]" + "p[2]),(a!=""?p[3]": "a:p[3])}}' "$HOME/.config/mango/config.conf")"; fi
   [ "$pr" -eq 1 ] && { printf '%s\n' "$ent"; return 0; }
-  ch="$(printf '%s\n' "$ent" | rofi_sub "$fh" "  $wm Keybinds" -theme-str 'window { width: 460px; } listview { lines: 10; }')"
+  ch="$(printf '%s\n' "$ent" | rofi_sub "$fh" "  $wm Keybinds" -theme-str 'window { width: 460px; } listview { lines: 12; }')"
   [ -n "$ch" ] && printf '%s' "${ch%%  →*}" | wl-copy || true; }
 do_webapp() { local adir="$HOME/.local/share/applications" idir="$HOME/.local/share/icons/omarchy-webapps"
   mkdir -p "$adir" "$idir"
@@ -371,8 +374,8 @@ do_nixos() { local fdir="$HOME/.dotfiles"; [ -f "$fdir/flake.nix" ] || fdir="$HO
     generations|list) tui "Generations" "nixos-rebuild list-generations" ;;
     menu)
       local fh=0 ch; [ "${2:-}" = "--from-hub" ] && fh=1
-      ch="$(printf '%s\n' "  Rebuild Switch" "󰚰  Update Flake & Switch" "󰕌  Rollback Generation" "󰃢  Garbage Collect" "󰋚  List Generations" | rofi_sub "$fh" "  NixOS")"
-      case "$ch" in *"Rebuild"*) do_nixos rebuild ;; *"Update"*) do_nixos update ;; *"Rollback"*) do_nixos rollback ;; *"Garbage"*) do_nixos gc ;; *"Generations"*) do_nixos generations ;; esac ;;
+      ch="$(printf '%s\n' "  Rebuild" "󰚰  Update" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" | rofi_sub "$fh" "  NixOS")"
+      case "$ch" in *"Rebuild"*) do_nixos rebuild ;; *"Update"*) do_nixos update ;; *"Rollback"*) do_nixos rollback ;; *"Clean"*) do_nixos gc ;; *"Generations"*) do_nixos generations ;; esac ;;
   esac; }
 TOOL="${0##*/}"
 [ "$TOOL" = "omarchy-ctl" ] && { TOOL="${1:-}"; shift || true; }
