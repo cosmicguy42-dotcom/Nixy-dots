@@ -4,7 +4,7 @@
   xdg.configFile = {
     "omarchy/palettes.json".source = ./theme/palettes.json;
     "matugen/templates/quickshell-colors.json.tpl".source = ./theme/quickshell-colors.json.tpl;
-    "matugen/config.toml".text = "[config]\nreload_apps = false\nfallback_color = \"#7aa2f7\"\nsource_color_index = 0\n[templates.omarchy]\ninput_path = \"~/.config/matugen/templates/quickshell-colors.json.tpl\"\noutput_path = \"~/.cache/theme/matugen-raw.json\"\npost_hook = \"sh -c 'export PATH=\\\"$HOME/.local/bin:$PATH\\\"; [ \\\"''${OMARCHY_MATUGEN_HOOK:-0}\\\" = \\\"1\\\" ] || omarchy-matugen --apply-raw --no-notify'\"\n";
+    "matugen/config.toml".text = "[config]\nreload_apps = false\nfallback_color = \"#7aa2f7\"\nsource_color_index = 0\n[templates.omarchy]\ninput_path = \"~/.config/matugen/templates/quickshell-colors.json.tpl\"\noutput_path = \"~/.cache/theme/matugen-raw.json\"\npost_hook = \"sh -c 'export PATH=\\\"$HOME/.local/bin:$PATH\\\"; [ \\\"\\\${OMARCHY_MATUGEN_HOOK:-0}\\\" = \\\"1\\\" ] || omarchy-matugen --apply-raw --no-notify'\"\n";
   };
   home.activation.omarchyBootstrapMutableTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$HOME/.config/quickshell" "$HOME/.cache/theme" "$HOME/.config/current-theme" "$HOME/.config/omarchy" "$HOME/.config/btop/themes" "$HOME/.config/kitty" "$HOME/.config/foot"
