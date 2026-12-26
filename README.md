@@ -1,6 +1,96 @@
 #  Nixy-dots
 
-A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by [Omarchy](https://github.com/basecamp/omarchy), designed to live directly in `/etc/nixos` (`~/.dotfiles` and `~/nixy_dots` symlinked) with a **1:1 `/etc/nixos/config/` mirror of `~/.config/`**.
+A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by [Omarchy](https://github.com/basecamp/omarchy), living directly in `/etc/nixos` (`~/.dotfiles` and `~/nixy_dots` symlinked) with a **1:1 `/etc/nixos/config/` mirror of `~/.config/`**.
+
+---
+
+## ⚡ 1-Command Setup on Any NixOS PC (Ready in Minutes)
+
+Clone and run **`install.sh`** — it auto-detects your `username`, `hostname`, GPU (`intel-nvidia-prime`, `nvidia`, `amd`, `intel`, or `generic`) + PCI bus IDs, preserves the PC's real `hardware-configuration.nix`, deploys all 19 app configs into `~/.config/`, rebuilds NixOS, and bootstraps themes & LazyVim automatically:
+
+```bash
+nix-shell -p git --run "git clone https://github.com/cosmicguy42-dotcom/Nixy-dots.git ~/nixy_dots && ~/nixy_dots/install.sh"
+```
+
+*(Preview hardware detection first without touching any files: `~/nixy_dots/install.sh --dry-run` — or override flags with `--user <u>`, `--host <h>`, `--gpu <profile>`, `--no-switch`.)*
+
+---
+
+## 🔄 Save, Apply & `cp` Commands for Every Config
+
+Every app dotfile lives as a plain, human-readable file in `/etc/nixos/config/` and is deployed into `~/.config/` as a **writable regular file** (never locked behind read-only `/nix/store` symlinks).
+
+### Option 1 — 1-Command Scripts (Fastest)
+
+```bash
+# Save ALL live ~/.config edits -> /etc/nixos/config, commit & push to GitHub:
+/etc/nixos/save-configs.sh --push
+
+# Or with a custom commit message (or specific apps only):
+/etc/nixos/save-configs.sh -p "Update kitty & nvim"
+/etc/nixos/save-configs.sh nvim mango kitty tmux
+
+# Instantly apply /etc/nixos/config/* -> ~/.config/* in <1s (no rebuild needed):
+/etc/nixos/apply-configs.sh
+```
+
+### Option 2 — Explicit `cp` Commands for Every Config (All 19 Configs)
+
+#### A. Copy Live `~/.config` -> `/etc/nixos/config` (Save Your Edits)
+
+```bash
+# Editors, Terminals, Shell & Multiplexer
+cp -rf ~/.config/nvim/{init.lua,lazyvim.json,stylua.toml,.neoconf.json,colors,lua} /etc/nixos/config/nvim/
+cp -rf ~/.config/kitty/kitty.conf       /etc/nixos/config/kitty/
+cp -rf ~/.config/foot/foot.ini          /etc/nixos/config/foot/
+cp -rf ~/.config/tmux/tmux.conf         /etc/nixos/config/tmux/
+cp -rf ~/.config/fish/config.fish       /etc/nixos/config/fish/
+cp -rf ~/.config/starship.toml          /etc/nixos/config/starship.toml
+cp -rf ~/.XCompose                      /etc/nixos/config/XCompose
+
+# Window Managers (Hyprland, MangoWC, Niri)
+cp -rf ~/.config/hypr/{hyprland.conf,hypridle.conf,hyprlock.conf,hyprsunset.conf} /etc/nixos/config/hypr/
+cp -rf ~/.config/mango/{config.conf,scripts} /etc/nixos/config/mango/
+cp -rf ~/.config/niri/config.kdl        /etc/nixos/config/niri/
+
+# Bars, Launcher, Theme Engine & Desktop Utilities
+cp -rf ~/.config/quickshell/{shell.qml,Theme.qml,Services.qml,qmldir,components} /etc/nixos/config/quickshell/
+cp -rf ~/.config/waybar/{config.jsonc,style.css} /etc/nixos/config/waybar/
+cp -rf ~/.config/rofi/{config.rasi,omarchy-hub.rasi,omarchy-menu.rasi,omarchy-theme.rasi,omarchy-wallpaper.rasi,power-theme.rasi,powermenu.sh} /etc/nixos/config/rofi/
+cp -rf ~/.config/omarchy/palettes.json  /etc/nixos/config/omarchy/palettes.json
+cp -rf ~/.config/omarchy/wallpaper-picker/shell.qml /etc/nixos/config/omarchy/wallpaper-picker/
+cp -rf ~/.config/matugen/{config.toml,templates} /etc/nixos/config/matugen/
+cp -rf ~/.config/btop/btop.conf         /etc/nixos/config/btop/
+cp -rf ~/.config/dunst/dunstrc          /etc/nixos/config/dunst/
+cp -rf ~/.config/fastfetch/config.jsonc /etc/nixos/config/fastfetch/
+cp -rf ~/.config/lazygit/config.yml     /etc/nixos/config/lazygit/
+```
+
+#### B. Copy `/etc/nixos/config` -> `~/.config` (Restore / Apply Manual Copy)
+
+```bash
+mkdir -p ~/.config/{nvim,mango,hypr,niri,kitty,foot,tmux,fish,quickshell,waybar,rofi,omarchy/wallpaper-picker,matugen,btop,dunst,fastfetch,lazygit}
+
+cp -rf /etc/nixos/config/nvim/.         ~/.config/nvim/
+cp -rf /etc/nixos/config/mango/.        ~/.config/mango/
+cp -rf /etc/nixos/config/hypr/.         ~/.config/hypr/
+cp -rf /etc/nixos/config/niri/.         ~/.config/niri/
+cp -rf /etc/nixos/config/kitty/.        ~/.config/kitty/
+cp -rf /etc/nixos/config/foot/.         ~/.config/foot/
+cp -rf /etc/nixos/config/tmux/.         ~/.config/tmux/
+cp -rf /etc/nixos/config/fish/.         ~/.config/fish/
+cp -rf /etc/nixos/config/quickshell/.   ~/.config/quickshell/
+cp -rf /etc/nixos/config/waybar/.       ~/.config/waybar/
+cp -rf /etc/nixos/config/rofi/.         ~/.config/rofi/
+cp -rf /etc/nixos/config/omarchy/.      ~/.config/omarchy/
+cp -rf /etc/nixos/config/matugen/.      ~/.config/matugen/
+cp -rf /etc/nixos/config/btop/.         ~/.config/btop/
+cp -rf /etc/nixos/config/dunst/.        ~/.config/dunst/
+cp -rf /etc/nixos/config/fastfetch/.    ~/.config/fastfetch/
+cp -rf /etc/nixos/config/lazygit/.      ~/.config/lazygit/
+cp -f  /etc/nixos/config/starship.toml  ~/.config/starship.toml
+cp -f  /etc/nixos/config/XCompose       ~/.XCompose
+```
 
 ---
 
@@ -25,8 +115,10 @@ A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by
 ├── config.nix                 # System configuration (GPU, TLP power, SDDM, audio, networking, fonts)
 ├── hardware-configuration.nix # Hardware scan & disk UUIDs for the current machine
 ├── home.nix                   # User packages (strictly one per line, grouped by category)
-├── save-configs.sh            # Syncs live ~/.config/* edits back into /etc/nixos/config/
-├── sync-to-etc-nixos.sh       # Installs/syncs a cloned Nixy-dots repo into /etc/nixos
+├── install.sh                 # 1-command full machine setup (auto-detects user, host & GPU)
+├── save-configs.sh            # Syncs live ~/.config/* -> /etc/nixos/config/ (with --push)
+├── apply-configs.sh           # Instantly applies /etc/nixos/config/* -> ~/.config/* (<1s)
+├── sync-to-etc-nixos.sh       # Syncs a cloned repo into /etc/nixos preserving hardware config
 ├── config/                    # 1:1 human-readable mirror deployed to ~/.config/* as writable files
 │   ├── nvim/                  # LazyVim + NvChad theme switcher + 15 custom colorschemes
 │   ├── mango/                 # MangoWC config.conf & mango-helper.sh
@@ -40,7 +132,7 @@ A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by
 │   ├── waybar/                # Waybar config.jsonc & style.css
 │   ├── rofi/                  # Rofi launcher, hub, theme, wallpaper & powermenu configs
 │   ├── omarchy/               # 26 theme palettes (palettes.json) & QML wallpaper filmstrip
-│   ├── matugen/               # Matugen config.toml & color template
+│   ├── matugen/               # Matugen config.toml & color templates
 │   ├── btop/                  # btop.conf
 │   ├── dunst/                 # dunstrc
 │   ├── fastfetch/             # config.jsonc
@@ -65,58 +157,6 @@ A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by
 
 ---
 
-## Editing & Syncing App Dotfiles (`config/`)
-
-All application configs live as plain, native files in `/etc/nixos/config/` and are deployed into `~/.config/` as **regular writable files** (not read-only `/nix/store` symlinks), so apps and live theme switchers work naturally and your changes stay 100% reproducible:
-
-1. **Option A — Edit directly in `/etc/nixos/config/`**:
-   ```bash
-   nvim /etc/nixos/config/kitty/kitty.conf
-   git -C /etc/nixos add -A
-   sudo nixos-rebuild switch
-   ```
-2. **Option B — Copy any config from `~/.config/` straight into `/etc/nixos/config/`**:
-   ```bash
-   cp -r ~/.config/kitty/* /etc/nixos/config/kitty/
-   # or sync every tracked app config in one command (skipping runtime caches & locks):
-   /etc/nixos/save-configs.sh
-   # or sync specific apps only:
-   /etc/nixos/save-configs.sh nvim mango kitty tmux
-   git -C /etc/nixos add -A
-   sudo nixos-rebuild switch
-   ```
-
----
-
-## Deploy on a New NixOS Machine
-
-1. **Clone the repository**:
-   ```bash
-   nix-shell -p git --run "git clone https://github.com/cosmicguy42-dotcom/Nixy-dots.git ~/nixy_dots"
-   ```
-   *(Or via SSH: `git@github.com:cosmicguy42-dotcom/Nixy-dots.git`)*
-
-2. **Adjust machine settings in `~/nixy_dots/flake.nix`**:
-   Edit `username`, `host`, and `gpuProfile` at the top of `flake.nix`:
-   | `gpuProfile` | Hardware |
-   | :--- | :--- |
-   | `"intel-nvidia-prime"` | Hybrid Intel iGPU + NVIDIA dGPU laptop (check `intelBusId` / `nvidiaBusId` via `lspci`) |
-   | `"nvidia"` | Desktop or single-GPU NVIDIA machine |
-   | `"amd"` | AMD Radeon GPU / APU |
-   | `"intel"` | Intel integrated graphics |
-   | `"generic"` | Any other GPU or VM |
-
-3. **Install into `/etc/nixos` and build**:
-   `sync-to-etc-nixos.sh` backs up the existing `/etc/nixos`, keeps the new machine's real `hardware-configuration.nix`, and gives your user write access to `/etc/nixos`:
-   ```bash
-   sudo ~/nixy_dots/sync-to-etc-nixos.sh
-   git -C /etc/nixos add -A
-   sudo nixos-rebuild switch --flake /etc/nixos#nixos --extra-experimental-features "nix-command flakes"
-   ```
-   Every dotfile in `/etc/nixos/config/*` is automatically installed into `~/.config/*`!
-
----
-
 ## Daily Usage
 
 Because `/etc/nixos` is owned by your user account, you can edit files and run Git commands directly without `sudo`:
@@ -133,12 +173,9 @@ Because `/etc/nixos` is owned by your user account, you can edit files and run G
   git -C /etc/nixos add -A
   sudo nixos-rebuild switch
   ```
-- **Save live `~/.config` tweaks & push to GitHub**:
+- **Save live `~/.config` tweaks & push to GitHub in one command**:
   ```bash
-  /etc/nixos/save-configs.sh
-  git -C /etc/nixos add -A
-  git -C /etc/nixos commit -m "Update configs"
-  git -C /etc/nixos push
+  /etc/nixos/save-configs.sh --push
   ```
 - **Update all flake inputs & packages**:
   ```bash

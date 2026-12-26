@@ -13,7 +13,7 @@ SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 TARGET_DIR="/etc/nixos"
 TARGET_USER="${SUDO_USER:-$(stat -c '%U' "$SRC_DIR")}"
 TARGET_GROUP="$(id -gn "$TARGET_USER" 2>/dev/null || echo "users")"
-USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
+USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6 || true)"
 [ -n "$USER_HOME" ] || USER_HOME="/home/$TARGET_USER"
 
 if [ "$SRC_DIR" = "$TARGET_DIR" ]; then
@@ -37,8 +37,13 @@ fi
 
 mkdir -p "$TARGET_DIR"
 
-# 2. Sync repository (including .git remote) into /etc/nixos
-rsync -a --delete "$SRC_DIR/" "$TARGET_DIR/"
+# 2. Sync repository (including .git remote) into /etc/nixos (works with or without rsync)
+if command -v rsync >/dev/null 2>&1; then
+  rsync -a --delete "$SRC_DIR/" "$TARGET_DIR/"
+else
+  find "$TARGET_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  cp -a "$SRC_DIR/." "$TARGET_DIR/"
+fi
 if [ -n "$SAVED_HW" ] && [ -s "$SAVED_HW" ]; then
   cp -a "$SAVED_HW" "$TARGET_DIR/hardware-configuration.nix"
   rm -f "$SAVED_HW"
@@ -56,7 +61,8 @@ chown -h "$TARGET_USER:$TARGET_GROUP" "$USER_HOME/.dotfiles"
 
 echo "Installed into /etc/nixos (owned by $TARGET_USER:$TARGET_GROUP)!"
 echo "  - Edit app dotfiles directly     : nvim /etc/nixos/config/<app>/..."
-echo "  - Save live ~/.config edits back : /etc/nixos/save-configs.sh"
+echo "  - Save live ~/.config & push     : /etc/nixos/save-configs.sh --push"
+echo "  - Apply /etc/nixos/config live   : /etc/nixos/apply-configs.sh"
 echo "  - Edit packages anytime (no sudo): nvim /etc/nixos/home.nix"
 echo "  - Edit system config anytime     : nvim /etc/nixos/config.nix"
 echo "  - Rebuild system                 : sudo nixos-rebuild switch --flake /etc/nixos#nixos"

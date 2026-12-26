@@ -2,8 +2,10 @@
 # ==============================================================================
 # save-configs.sh — Sync live ~/.config/* edits into /etc/nixos/config/
 # Usage:
-#   /etc/nixos/save-configs.sh                 # Sync all tracked app configs
-#   /etc/nixos/save-configs.sh nvim kitty tmux # Sync specific app(s) only
+#   /etc/nixos/save-configs.sh                        # Sync all 19 configs
+#   /etc/nixos/save-configs.sh nvim kitty tmux        # Sync specific app(s)
+#   /etc/nixos/save-configs.sh --push                 # Sync, commit & git push
+#   /etc/nixos/save-configs.sh -p "Update kitty conf" # Sync, commit msg & push
 # ==============================================================================
 set -euo pipefail
 
@@ -33,9 +35,66 @@ ALL_APPS=(
   xcompose
 )
 
-if [ "$#" -gt 0 ]; then
-  TARGETS=("$@")
-else
+DO_PUSH=0
+COMMIT_MSG="Sync live dotfiles into config/"
+TARGETS=()
+
+usage() {
+  cat <<'EOF'
+Usage: save-configs.sh [OPTIONS] [APP...]
+
+Syncs live ~/.config/* (and ~/.XCompose) into /etc/nixos/config/, skipping
+runtime caches, lockfiles, and dynamic theme outputs.
+
+Options:
+  -p, --push [MSG]      Stage /etc/nixos/config, git commit, and push to origin
+  -m, --message MSG     Custom git commit message (implies --push)
+  -h, --help            Show this help message
+EOF
+}
+
+is_known_app() {
+  local candidate="$1" a
+  case "$candidate" in
+    starship.toml|XCompose|.XCompose) return 0 ;;
+  esac
+  for a in "${ALL_APPS[@]}"; do
+    [ "$a" = "$candidate" ] && return 0
+  done
+  return 1
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -p|--push)
+      DO_PUSH=1
+      shift
+      if [ "$#" -gt 0 ] && [[ "$1" != -* ]] && ! is_known_app "$1"; then
+        COMMIT_MSG="$1"
+        shift
+      fi
+      ;;
+    -m|--message)
+      DO_PUSH=1
+      if [ "$#" -lt 2 ]; then
+        printf 'Error: %s requires a commit message\n' "$1" >&2
+        exit 1
+      fi
+      COMMIT_MSG="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      TARGETS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if [ "${#TARGETS[@]}" -eq 0 ]; then
   TARGETS=("${ALL_APPS[@]}")
 fi
 
@@ -221,4 +280,17 @@ for app in "${TARGETS[@]}"; do
 done
 
 printf 'Synced %d config group(s) into %s\n' "$synced_count" "$DEST_ROOT"
-printf 'Next: git -C %s add -A && sudo nixos-rebuild switch\n' "$REPO_DIR"
+
+if [ "$DO_PUSH" -eq 1 ]; then
+  git -C "$REPO_DIR" add -A "$DEST_ROOT"
+  if ! git -C "$REPO_DIR" diff --cached --quiet; then
+    git -C "$REPO_DIR" commit -m "$COMMIT_MSG"
+    git -C "$REPO_DIR" push
+    printf 'Committed & pushed dotfile updates to remote!\n'
+  else
+    printf 'No config changes to commit; pushing any unpushed commits...\n'
+    git -C "$REPO_DIR" push
+  fi
+else
+  printf 'Next: %s/save-configs.sh --push  OR  sudo nixos-rebuild switch\n' "$REPO_DIR"
+fi

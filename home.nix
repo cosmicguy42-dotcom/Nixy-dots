@@ -46,6 +46,7 @@ in
 
     # --- Media, Gaming ---
     spotify
+    jellyfin-desktop
 
     # --- Terminal UI (TUI) & Fun CLI ---
     figlet
