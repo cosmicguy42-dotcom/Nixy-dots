@@ -17,20 +17,25 @@ let
   defaultFootIni = pkgs.writeText "omarchy-foot.ini" "[main]\nfont=JetBrainsMono Nerd Font:size=12, Symbols Nerd Font Mono:size=12\npad=4x4\ninclude=~/.config/foot/current-theme.ini\n[scrollback]\nlines=10000\n[cursor]\nblink=no\n";
   defaultBtopConf = pkgs.writeText "omarchy-btop.conf" "color_theme = \"current\"\ntheme_background = true\ntruecolor = true\nvim_keys = true\nrounded_corners = false\ngraph_symbol = \"braille\"\nshown_boxes = \"cpu mem net proc\"\nupdate_ms = 2000\nproc_sorting = \"cpu lazy\"\nproc_gradient = true\nsave_config_on_exit = true\n";
   defaultTmuxConf = pkgs.writeText "omarchy-tmux.conf" ''
-    set -g allow-passthrough on; unbind C-b; unbind C-Space; set -g prefix M-d; bind M-d send-prefix; bind b previous-window; bind n next-window
+    unbind C-b; unbind C-Space; set -g prefix M-d; bind M-d send-prefix
+    set -g status-position top; set -g mouse on; set -g allow-passthrough on
+    bind b previous-window; bind n next-window
+    bind r source-file ~/.config/tmux/tmux.conf \; display-message "tmux config reloaded"
     set -s extended-keys always; set -s extended-keys-format csi-u; set -as terminal-features 'xterm*:extkeys'; set -as terminal-features 'foot*:extkeys'
-    set -g default-terminal "tmux-256color"; set -as terminal-features 'xterm*:RGB'; set -g @catppuccin_flavor "mocha"; set -g @catppuccin_window_status_style "rounded"
-    run-shell "${pkgs.tmuxPlugins.catppuccin}/share/tmux-plugins/catppuccin/catppuccin.tmux"
-    set -g status-right-length 100; set -g status-left-length 100; set -g status-left ""; set -g status-right "#{E:@catppuccin_status_application}#{E:@catppuccin_status_session}"
-    set -g mouse on; set -g set-clipboard on; set -g mode-keys vi; set -s copy-command "tmux-clip"
+    set -g default-terminal "tmux-256color"; set -as terminal-features 'xterm*:RGB'; set -as terminal-features 'kitty*:RGB'; set -as terminal-features 'foot*:RGB'
+    set -g @catppuccin_flavor "mocha"; set -g @catppuccin_window_status_style "slanted"
+    set -g @catppuccin_window_text " #{pane_current_command}"; set -g @catppuccin_window_current_text " #{pane_current_command}"
+    run ~/.config/tmux/plugins/catppuccin/tmux/catppuccin.tmux
+    set -g status-left ""; set -g status-right-length 100; set -g status-right "#{E:@catppuccin_status_application}#{E:@catppuccin_status_session}"
+    set -g set-clipboard on; set -g mode-keys vi; set -s copy-command "tmux-clip"
     bind -T copy-mode-vi v send-keys -X begin-selection; bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "tmux-clip"
     bind -T copy-mode-vi Enter send-keys -X copy-pipe-and-cancel "tmux-clip"; bind -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "tmux-clip"
-    bind -T copy-mode MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "tmux-clip"; bind -T copy-mode M-w send-keys -X copy-pipe-and-cancel "tmux-clip"
   '';
 in {
   home.packages = with pkgs; [ kitty foot yazi tmux dash tmuxClipPkg ];
   home.file.".XCompose".text = "include \"%L\"\n<Multi_key> <minus> <minus> <minus> : \"—\" U2014\n<Multi_key> <minus> <minus> <period> : \"–\" U2013\n<Multi_key> <period> <period> : \"…\" U2026\n<Multi_key> <minus> <greater> : \"→\" U2192\n<Multi_key> <less> <minus> : \"←\" U2190\n<Multi_key> <equal> <greater> : \"⇒\" U21D2\n<Multi_key> <less> <equal> : \"≤\" U2264\n<Multi_key> <greater> <equal> : \"≥\" U2265\n<Multi_key> <exclam> <equal> : \"≠\" U2260\n<Multi_key> <o> <o> : \"°\" U00B0\n<Multi_key> <c> <m> : \"✓\" U2713\n<Multi_key> <x> <m> : \"✗\" U2717\n";
   xdg.configFile = {
+    "tmux/plugins/catppuccin/tmux".source = "${pkgs.tmuxPlugins.catppuccin}/share/tmux-plugins/catppuccin";
     "starship.toml".source = (pkgs.formats.toml { }).generate "starship.toml" {
       add_newline = true; command_timeout = 1000; format = "$os$directory$git_branch$git_status$nix_shell$character";
       character = { success_symbol = "[❯](bold blue)"; error_symbol = "[❯](bold red)"; vimcmd_symbol = "[❮](bold green)"; };
