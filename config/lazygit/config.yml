@@ -1,0 +1,21 @@
+gui:
+  nerdFontsVersion: "3"
+  border: single
+  showFileTree: true
+  showBottomLine: false
+  showCommandLog: false
+  theme:
+    activeBorderColor:
+      - blue
+      - bold
+    inactiveBorderColor:
+      - default
+    selectedLineBgColor:
+      - reverse
+git:
+  pagers:
+    - colorArg: always
+      useConfig: true
+disableStartupPopups: true
+notARepository: skip
+promptToReturnFromSubprocess: false

@@ -55,6 +55,8 @@ ln -sfn "$TARGET_DIR" "$USER_HOME/.dotfiles"
 chown -h "$TARGET_USER:$TARGET_GROUP" "$USER_HOME/.dotfiles"
 
 echo "Installed into /etc/nixos (owned by $TARGET_USER:$TARGET_GROUP)!"
+echo "  - Edit app dotfiles directly     : nvim /etc/nixos/config/<app>/..."
+echo "  - Save live ~/.config edits back : /etc/nixos/save-configs.sh"
 echo "  - Edit packages anytime (no sudo): nvim /etc/nixos/home.nix"
 echo "  - Edit system config anytime     : nvim /etc/nixos/config.nix"
 echo "  - Rebuild system                 : sudo nixos-rebuild switch --flake /etc/nixos#nixos"

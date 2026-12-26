@@ -1,0 +1,13 @@
+include "%L"
+<Multi_key> <minus> <minus> <minus> : "—" U2014
+<Multi_key> <minus> <minus> <period> : "–" U2013
+<Multi_key> <period> <period> : "…" U2026
+<Multi_key> <minus> <greater> : "→" U2192
+<Multi_key> <less> <minus> : "←" U2190
+<Multi_key> <equal> <greater> : "⇒" U21D2
+<Multi_key> <less> <equal> : "≤" U2264
+<Multi_key> <greater> <equal> : "≥" U2265
+<Multi_key> <exclam> <equal> : "≠" U2260
+<Multi_key> <o> <o> : "°" U00B0
+<Multi_key> <c> <m> : "✓" U2713
+<Multi_key> <x> <m> : "✗" U2717

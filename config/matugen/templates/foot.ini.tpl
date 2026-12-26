@@ -1,0 +1,26 @@
+[colors-dark]
+alpha=1.0
+background={{colors.background.default.hex_stripped}}
+foreground={{colors.on_surface.default.hex_stripped}}
+selection-foreground={{colors.on_surface.default.hex_stripped}}
+selection-background={{colors.surface_container_highest.default.hex_stripped}}
+urls={{colors.primary.default.hex_stripped}}
+cursor={{colors.background.default.hex_stripped}} {{colors.primary.default.hex_stripped}}
+search-box-no-match={{colors.background.default.hex_stripped}} {{colors.error.default.hex_stripped}}
+search-box-match={{colors.background.default.hex_stripped}} {{colors.primary.default.hex_stripped | set_hue: 50}}
+regular0={{colors.surface_container.default.hex_stripped}}
+regular1={{colors.error.default.hex_stripped}}
+regular2={{colors.primary.default.hex_stripped | set_hue: 135}}
+regular3={{colors.primary.default.hex_stripped | set_hue: 50}}
+regular4={{colors.primary.default.hex_stripped | set_hue: 220}}
+regular5={{colors.secondary.default.hex_stripped | set_hue: 290}}
+regular6={{colors.tertiary.default.hex_stripped | set_hue: 185}}
+regular7={{colors.on_surface_variant.default.hex_stripped}}
+bright0={{colors.outline.default.hex_stripped}}
+bright1={{colors.error.default.hex_stripped}}
+bright2={{colors.primary.default.hex_stripped | set_hue: 135}}
+bright3={{colors.primary.default.hex_stripped | set_hue: 50}}
+bright4={{colors.primary.default.hex_stripped | set_hue: 220}}
+bright5={{colors.secondary.default.hex_stripped | set_hue: 290}}
+bright6={{colors.tertiary.default.hex_stripped | set_hue: 185}}
+bright7={{colors.on_surface.default.hex_stripped}}

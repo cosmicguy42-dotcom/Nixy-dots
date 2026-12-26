@@ -1,0 +1,128 @@
+/* ============================================================================
+ * Omarchy Minimalist Waybar Stylesheet (~/.config/waybar/style.css)
+ * Sharp 0px corners, live-synced via ../current-theme/waybar.css
+ * ============================================================================ */
+
+@import "../current-theme/waybar.css";
+
+* {
+  border: none;
+  border-radius: 0px;
+  min-height: 0;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 12px;
+}
+
+window#waybar {
+  background-color: @background;
+  color: @foreground;
+  border-radius: 0px;
+  border-bottom: 1px solid @border;
+}
+
+.modules-left {
+  margin-left: 8px;
+}
+
+.modules-right {
+  margin-right: 8px;
+}
+
+#custom-omarchy,
+#custom-nixos {
+  color: @accent;
+  padding: 0 10px 0 4px;
+  font-size: 14px;
+}
+
+#workspaces button {
+  all: initial;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 12px;
+  padding: 0 6px;
+  margin: 0 1px;
+  border-radius: 0px;
+  background-color: transparent;
+  color: @muted;
+}
+
+#workspaces button:hover {
+  background-color: @surface;
+  color: @foreground;
+}
+
+#workspaces button.active,
+#workspaces button.focused {
+  color: @accent;
+  background-color: @surface;
+  border-bottom: 2px solid @accent;
+}
+
+#workspaces button.urgent {
+  color: @urgent;
+}
+
+#clock {
+  color: @foreground;
+  font-weight: 600;
+  padding: 0 12px;
+}
+
+#tray,
+#bluetooth,
+#network,
+#pulseaudio,
+#cpu,
+#memory,
+#battery {
+  padding: 0 8px;
+  margin: 0 1px;
+  color: @foreground;
+  background-color: transparent;
+}
+
+#bluetooth:hover,
+#network:hover,
+#pulseaudio:hover,
+#cpu:hover,
+#memory:hover,
+#battery:hover,
+#clock:hover {
+  background-color: @surface;
+  color: @accent;
+}
+
+#pulseaudio.muted,
+#network.disconnected,
+#bluetooth.disabled,
+#bluetooth.off {
+  color: @muted;
+}
+
+#battery.charging,
+#battery.plugged {
+  color: @green;
+}
+
+#cpu.warning,
+#memory.warning,
+#battery.warning:not(.charging) {
+  color: @yellow;
+}
+
+#cpu.critical,
+#memory.critical,
+#battery.critical:not(.charging) {
+  color: @urgent;
+}
+
+tooltip {
+  background-color: @bg-alt;
+  border: 1px solid @accent;
+  border-radius: 0px;
+}
+
+tooltip label {
+  color: @foreground;
+  padding: 6px;
+}

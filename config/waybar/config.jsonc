@@ -1,0 +1,174 @@
+{
+  "reload_style_on_change": true,
+  "layer": "top",
+  "position": "top",
+  "height": 27,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "spacing": 0,
+
+  "modules-left": [
+    "custom/omarchy",
+    "hyprland/workspaces",
+    "ext/workspaces"
+  ],
+
+  "modules-center": [
+    "clock"
+  ],
+
+  "modules-right": [
+    "tray",
+    "bluetooth",
+    "network",
+    "pulseaudio",
+    "cpu",
+    "memory",
+    "battery"
+  ],
+
+  "custom/omarchy": {
+    "format": "",
+    "tooltip-format": "  NixOS Control Hub (Super+Space)\nRight-click: Theme Switcher",
+    "on-click": "omarchy-menu",
+    "on-click-right": "omarchy-theme menu",
+    "on-click-middle": "omarchy-wallpaper menu"
+  },
+
+  "hyprland/workspaces": {
+    "on-click": "activate",
+    "format": "{icon}",
+    "format-icons": {
+      "default": "",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "active": "󱓻"
+    },
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": []
+    }
+  },
+
+  "ext/workspaces": {
+    "on-click": "activate",
+    "ignore-hidden": false,
+    "sort-by-id": true,
+    "format": "{name}"
+  },
+
+  "clock": {
+    "locale": "en_US.UTF-8",
+    "format": "{:%A %H:%M}",
+    "format-alt": "{:%d %B W%V %Y}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "weeks-pos": "left",
+      "on-scroll": 1,
+      "format": {
+        "months": "<b>{}</b>",
+        "days": "{}",
+        "weeks": "<span alpha='60%'>W{}</span>",
+        "weekdays": "<b>{}</b>",
+        "today": "<b><u>{}</u></b>"
+      }
+    }
+  },
+
+  "cpu": {
+    "interval": 2,
+    "format": "󰍛 {usage}%",
+    "tooltip-format": "CPU Usage: {usage}%\nClick: Open floating btop",
+    "on-click": "kitty --class floating-btop -e btop",
+    "states": {
+      "warning": 80,
+      "critical": 95
+    }
+  },
+
+  "memory": {
+    "interval": 3,
+    "format": "󰘚 {percentage}%",
+    "tooltip-format": "RAM: {used:0.1f} GiB / {total:0.1f} GiB ({percentage}%)\nClick: Open floating btop",
+    "on-click": "kitty --class floating-btop -e btop",
+    "states": {
+      "warning": 75,
+      "critical": 90
+    }
+  },
+
+  "network": {
+    "interval": 4,
+    "format": "{icon}",
+    "format-wifi": "{icon}",
+    "format-ethernet": "󰀂",
+    "format-disconnected": "󰤮",
+    "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)\nIP: {ipaddr}/{cidr}\n⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
+    "tooltip-format-ethernet": "{ifname}: {ipaddr}/{cidr}\n⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
+    "tooltip-format-disconnected": "Network Disconnected",
+    "on-click": "kitty --class floating-tui -e impala"
+  },
+
+  "bluetooth": {
+    "format": "",
+    "format-off": "󰂲",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂱",
+    "format-no-controller": "",
+    "tooltip-format": "{controller_alias}\nConnected: {num_connections}",
+    "tooltip-format-connected": "{controller_alias}\n{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias}",
+    "on-click": "kitty --class floating-tui -e bluetui"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": " muted",
+    "format-icons": {
+      "headphone": "",
+      "headset": "",
+      "default": ["", "", ""]
+    },
+    "scroll-step": 1,
+    "tooltip-format": "{desc} ({volume}%)\nLeft-click: Mute · Right-click: Pavucontrol",
+    "on-click": "omarchy-audio-volume mute-toggle",
+    "on-click-right": "pavucontrol"
+  },
+
+  "battery": {
+    "interval": 5,
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": " {capacity}%",
+    "format-full": "󰁹 {capacity}%",
+    "format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
+    "tooltip-format-discharging": "{power:>1.1f}W↓ · {capacity}% ({timeTo})",
+    "tooltip-format-charging": "{power:>1.1f}W↑ · {capacity}% ({timeTo})",
+    "on-click": "$HOME/.config/rofi/powermenu.sh",
+    "on-click-right": "omarchy-lock",
+    "on-scroll-up": "omarchy-brightness up",
+    "on-scroll-down": "omarchy-brightness down",
+    "states": {
+      "warning": 20,
+      "critical": 10
+    }
+  },
+
+  "tray": {
+    "icon-size": 14,
+    "spacing": 8
+  }
+}

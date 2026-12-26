@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# save-configs.sh — Sync live ~/.config/* edits into /etc/nixos/config/
+# Usage:
+#   /etc/nixos/save-configs.sh                 # Sync all tracked app configs
+#   /etc/nixos/save-configs.sh nvim kitty tmux # Sync specific app(s) only
+# ==============================================================================
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+DEST_ROOT="$REPO_DIR/config"
+SRC_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+ALL_APPS=(
+  nvim
+  mango
+  hypr
+  kitty
+  foot
+  tmux
+  quickshell
+  waybar
+  rofi
+  omarchy
+  matugen
+  btop
+  dunst
+  fastfetch
+  lazygit
+  niri
+  fish
+  starship
+  xcompose
+)
+
+if [ "$#" -gt 0 ]; then
+  TARGETS=("$@")
+else
+  TARGETS=("${ALL_APPS[@]}")
+fi
+
+is_nix_store_link() {
+  local p="$1" target
+  [ -L "$p" ] || return 1
+  target="$(readlink "$p" 2>/dev/null || true)"
+  case "$target" in
+    /nix/store/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+copy_clean_file() {
+  local src="$1" dst="$2" mode="0644" tmp_json
+  [ -e "$src" ] || return 0
+  if is_nix_store_link "$src" && [ -f "$dst" ]; then
+    return 0
+  fi
+  mkdir -p "$(dirname "$dst")"
+  if [ -x "$src" ] || [[ "$src" == *.sh ]]; then
+    mode="0755"
+  fi
+  install -m "$mode" "$src" "$dst"
+  case "$dst" in
+    *.fish)
+      sed -i "s|${HOME}|\\\$HOME|g" "$dst"
+      ;;
+    *.kdl)
+      sed -i -E "s#\"~/.local/bin/(swww-daemon|quickshell-bar|omarchy-[a-z0-9-]+|cycle-wallpaper|set-theme)\"#\"\1\"#g; s#${HOME}#~#g" "$dst"
+      ;;
+    */omarchy/palettes.json)
+      if command -v jq >/dev/null 2>&1 && jq -e . "$dst" >/dev/null 2>&1; then
+        tmp_json="$(mktemp)"
+        jq . "$dst" > "$tmp_json"
+        install -m 0644 "$tmp_json" "$dst"
+        rm -f "$tmp_json"
+      fi
+      ;;
+    *.jsonc)
+      sed -i "s|\\\$HOME/.local/bin/||g; s|${HOME}|\\\$HOME|g" "$dst"
+      ;;
+    */mango/config.conf)
+      sed -i "s|~/.local/bin/||g; s|${HOME}|~|g" "$dst"
+      ;;
+    *.conf|*.ini|*.rasi|*.toml|*.yml|*.yaml|*.lua|*.qml|*.sh)
+      sed -i "s|${HOME}|~|g" "$dst"
+      ;;
+  esac
+}
+
+sync_tree() {
+  local src_dir="$1" dst_dir="$2"
+  shift 2
+  [ -d "$src_dir" ] || return 0
+  mkdir -p "$dst_dir"
+
+  local src rel base skip pat
+  while IFS= read -r src; do
+    rel="${src#"$src_dir"/}"
+    base="$(basename "$src")"
+    skip=0
+    case "$base" in
+      *.backup|*.hm-bak|*.save|*.swp|*~|.DS_Store)
+        skip=1
+        ;;
+    esac
+    for pat in "$@"; do
+      # shellcheck disable=SC2254
+      case "$rel" in
+        $pat)
+          skip=1
+          break
+          ;;
+      esac
+    done
+    [ "$skip" -eq 1 ] && continue
+    copy_clean_file "$src" "$dst_dir/$rel"
+  done < <(find "$src_dir" -maxdepth 4 \( -type f -o -type l \) | sort)
+}
+
+synced_count=0
+
+for app in "${TARGETS[@]}"; do
+  case "$app" in
+    nvim)
+      sync_tree "$SRC_CONFIG/nvim" "$DEST_ROOT/nvim" \
+        "lazy-lock.json" \
+        "theme-state.json" \
+        ".theme_state*" \
+        "lua/config/saved_theme.lua" \
+        ".git/*" \
+        "plugin/*"
+      synced_count=$((synced_count + 1))
+      ;;
+    mango)
+      sync_tree "$SRC_CONFIG/mango" "$DEST_ROOT/mango" \
+        "omarchy-colors.conf"
+      synced_count=$((synced_count + 1))
+      ;;
+    hypr)
+      sync_tree "$SRC_CONFIG/hypr" "$DEST_ROOT/hypr" \
+        "hyprland.lua" \
+        "omarchy-colors*" \
+        "scripts/*"
+      synced_count=$((synced_count + 1))
+      ;;
+    kitty)
+      sync_tree "$SRC_CONFIG/kitty" "$DEST_ROOT/kitty" \
+        "current-theme.conf"
+      synced_count=$((synced_count + 1))
+      ;;
+    foot)
+      sync_tree "$SRC_CONFIG/foot" "$DEST_ROOT/foot" \
+        "current-theme.ini"
+      synced_count=$((synced_count + 1))
+      ;;
+    tmux)
+      copy_clean_file "$SRC_CONFIG/tmux/tmux.conf" "$DEST_ROOT/tmux/tmux.conf"
+      synced_count=$((synced_count + 1))
+      ;;
+    quickshell)
+      sync_tree "$SRC_CONFIG/quickshell" "$DEST_ROOT/quickshell" \
+        "colors.json"
+      synced_count=$((synced_count + 1))
+      ;;
+    waybar)
+      sync_tree "$SRC_CONFIG/waybar" "$DEST_ROOT/waybar" \
+        "config"
+      synced_count=$((synced_count + 1))
+      ;;
+    rofi)
+      sync_tree "$SRC_CONFIG/rofi" "$DEST_ROOT/rofi" \
+        "omarchy-colors.rasi"
+      synced_count=$((synced_count + 1))
+      ;;
+    omarchy)
+      copy_clean_file "$SRC_CONFIG/omarchy/palettes.json" "$DEST_ROOT/omarchy/palettes.json"
+      copy_clean_file "$SRC_CONFIG/omarchy/wallpaper-picker/shell.qml" "$DEST_ROOT/omarchy/wallpaper-picker/shell.qml"
+      synced_count=$((synced_count + 1))
+      ;;
+    matugen)
+      sync_tree "$SRC_CONFIG/matugen" "$DEST_ROOT/matugen"
+      synced_count=$((synced_count + 1))
+      ;;
+    btop)
+      copy_clean_file "$SRC_CONFIG/btop/btop.conf" "$DEST_ROOT/btop/btop.conf"
+      synced_count=$((synced_count + 1))
+      ;;
+    dunst)
+      copy_clean_file "$SRC_CONFIG/dunst/dunstrc" "$DEST_ROOT/dunst/dunstrc"
+      synced_count=$((synced_count + 1))
+      ;;
+    fastfetch)
+      copy_clean_file "$SRC_CONFIG/fastfetch/config.jsonc" "$DEST_ROOT/fastfetch/config.jsonc"
+      synced_count=$((synced_count + 1))
+      ;;
+    lazygit)
+      copy_clean_file "$SRC_CONFIG/lazygit/config.yml" "$DEST_ROOT/lazygit/config.yml"
+      synced_count=$((synced_count + 1))
+      ;;
+    niri)
+      sync_tree "$SRC_CONFIG/niri" "$DEST_ROOT/niri"
+      synced_count=$((synced_count + 1))
+      ;;
+    fish)
+      copy_clean_file "$SRC_CONFIG/fish/config.fish" "$DEST_ROOT/fish/config.fish"
+      synced_count=$((synced_count + 1))
+      ;;
+    starship|starship.toml)
+      copy_clean_file "$SRC_CONFIG/starship.toml" "$DEST_ROOT/starship.toml"
+      synced_count=$((synced_count + 1))
+      ;;
+    xcompose|XCompose|.XCompose)
+      copy_clean_file "$HOME/.XCompose" "$DEST_ROOT/XCompose"
+      synced_count=$((synced_count + 1))
+      ;;
+    *)
+      printf 'Unknown config target: %s\n' "$app" >&2
+      exit 1
+      ;;
+  esac
+done
+
+printf 'Synced %d config group(s) into %s\n' "$synced_count" "$DEST_ROOT"
+printf 'Next: git -C %s add -A && sudo nixos-rebuild switch\n' "$REPO_DIR"

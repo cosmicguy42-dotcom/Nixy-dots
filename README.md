@@ -1,14 +1,14 @@
 #  Nixy-dots
 
-A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by [Omarchy](https://github.com/basecamp/omarchy), designed to live directly in `/etc/nixos` with a simple, readable file layout.
+A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by [Omarchy](https://github.com/basecamp/omarchy), designed to live directly in `/etc/nixos` (`~/.dotfiles` and `~/nixy_dots` symlinked) with a **1:1 `/etc/nixos/config/` mirror of `~/.config/`**.
 
 ---
 
 ## Stack & Features
 
-- **Compositors**: **Hyprland** & **MangoWC** — sharp `0px` corners, thin theme-colored borders, smooth animations, and dual-boot-safe `systemd-boot`.
+- **Compositors**: **Hyprland**, **MangoWC** & **Niri** — sharp `0px` corners, thin theme-colored borders, smooth animations, and dual-boot-safe `systemd-boot`.
 - **Status Bar & OSD**: **Quickshell** top bar with workspaces, clock & calendar popup, collapsible system tray, network, Bluetooth, PipeWire audio, live **CPU %**, **RAM %**, and **Battery %** readouts, plus native volume/brightness/toggle OSD overlays (with optional **Waybar** toggle).
-- **Unified Launcher (`Super + Space`)**: Single vertical **Rofi** hub with folder-tree navigation (`Right` / `Enter` to open or run, `Left` to go back, `Esc` to close) covering Apps, Themes, Toggles, Screen Capture, Setup, NixOS management, Clipboard, Emoji, and Keybindings.
+- **Unified Launcher (`Super + Space`)**: Single vertical **Rofi** hub (`230px × 10 lines`) with folder-tree navigation (`Right` / `Enter` to open or run, `Left` to go back, `Esc` to close) covering Apps, Themes, Toggles, Screen Capture, Setup, NixOS management, Clipboard, Emoji, and Keybindings.
 - **Dynamic Theming & Wallpaper Filmstrip**:
   - **Horizontal Wallpaper Filmstrip (`Super + W`)**: Image-only `16:9` strip over `~/Pictures/wallpaper` powered by `awww`/`swww`.
   - **Live Palette Sync**: Automatic `matugen` wallpaper palette extraction plus **26 built-in themes** (`tokyo-night`, `catppuccin`, `gruvbox`, `rose-pine`, `kanagawa`, `nord`, `everforest`, `chaos-theory`, `ethereal`, `hackerman`, `matte-black`, etc.) updating the bar, WM borders, Kitty, Foot, Rofi, Btop, Dunst, and Neovim live.
@@ -19,22 +19,72 @@ A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by
 ## Directory Layout
 
 ```text
-/etc/nixos/
+/etc/nixos/                    # Also reachable via ~/.dotfiles and ~/nixy_dots
 ├── flake.nix                  # Flake inputs & machine settings (host, username, gpuProfile)
 ├── flake.lock                 # Pinned dependency versions
 ├── config.nix                 # System configuration (GPU, TLP power, SDDM, audio, networking, fonts)
 ├── hardware-configuration.nix # Hardware scan & disk UUIDs for the current machine
-├── home.nix                   # User packages (one per line, grouped by category), cursor, GTK & MIME
-├── sync-to-etc-nixos.sh       # Helper script to install/sync the repo into /etc/nixos
-└── modules/
-    ├── hyprland.nix           # Hyprland, MangoWC config seed, keybinds, hyprlock/idle/sunset & Waybar
-    ├── quickshell.nix         # Quickshell bar, OSD overlay & IPC handlers
-    ├── rofi.nix               # Unified Rofi control hub & desktop helper scripts (omarchy-ctl)
-    ├── wallpaper.nix          # Horizontal wallpaper filmstrip QML & thumbnail cache
-    ├── neovim.nix             # LazyVim config, centered dashboard & live theme/matugen sync
-    ├── terminal.nix           # Kitty, Foot, Tmux (Alt+d + Catppuccin), Starship, Fastfetch & Dunst
-    └── theme.nix              # 25 theme palettes (palettes.json) & theme state bootstrap
+├── home.nix                   # User packages (strictly one per line, grouped by category)
+├── save-configs.sh            # Syncs live ~/.config/* edits back into /etc/nixos/config/
+├── sync-to-etc-nixos.sh       # Installs/syncs a cloned Nixy-dots repo into /etc/nixos
+├── config/                    # 1:1 human-readable mirror deployed to ~/.config/* as writable files
+│   ├── nvim/                  # LazyVim + NvChad theme switcher + 15 custom colorschemes
+│   ├── mango/                 # MangoWC config.conf & mango-helper.sh
+│   ├── hypr/                  # hyprland.conf, hypridle.conf, hyprlock.conf, hyprsunset.conf
+│   ├── niri/                  # Niri scrollable-tiling config.kdl
+│   ├── kitty/                 # kitty.conf
+│   ├── foot/                  # foot.ini
+│   ├── tmux/                  # tmux.conf (Alt+d prefix + Catppuccin slanted top bar)
+│   ├── fish/                  # Interactive fish shell config & aliases
+│   ├── quickshell/            # Quickshell bar & OSD QML components
+│   ├── waybar/                # Waybar config.jsonc & style.css
+│   ├── rofi/                  # Rofi launcher, hub, theme, wallpaper & powermenu configs
+│   ├── omarchy/               # 26 theme palettes (palettes.json) & QML wallpaper filmstrip
+│   ├── matugen/               # Matugen config.toml & color template
+│   ├── btop/                  # btop.conf
+│   ├── dunst/                 # dunstrc
+│   ├── fastfetch/             # config.jsonc
+│   ├── lazygit/               # config.yml
+│   ├── starship.toml          # Starship prompt configuration
+│   └── XCompose               # Deployed to ~/.XCompose
+├── scripts/                   # ShellCheck-verified desktop scripts packaged into $PATH
+│   ├── omarchy-ctl.sh         # Multi-call dispatcher (OSD, audio, capture, toggles, lock, NixOS)
+│   ├── omarchy-menu.sh        # Unified Super+Space Rofi control hub
+│   ├── omarchy-theme.sh       # Live theme engine & matugen palette applier
+│   ├── omarchy-wallpaper.sh   # Wallpaper switcher & thumbnail generator
+│   └── quickshell-bar.sh      # Quickshell bar daemon manager
+└── modules/                   # Clean Nix Home Manager modules (zero escaped config blobs)
+    ├── hyprland.nix           # Polkit authentication agent wrapper
+    ├── quickshell.nix         # Packages quickshell-bar CLI
+    ├── rofi.nix               # Packages ShellCheck-verified omarchy-scripts
+    ├── wallpaper.nix          # Bootstraps wallpaper directories & cache
+    ├── neovim.nix             # Neovim LSP & Treesitter CLI toolchain
+    ├── terminal.nix           # tmux-clip & collision-proof Catppuccin Tmux plugin symlink
+    └── theme.nix              # Deploys ./config/* -> ~/.config/* as writable files & bootstraps theme
 ```
+
+---
+
+## Editing & Syncing App Dotfiles (`config/`)
+
+All application configs live as plain, native files in `/etc/nixos/config/` and are deployed into `~/.config/` as **regular writable files** (not read-only `/nix/store` symlinks), so apps and live theme switchers work naturally and your changes stay 100% reproducible:
+
+1. **Option A — Edit directly in `/etc/nixos/config/`**:
+   ```bash
+   nvim /etc/nixos/config/kitty/kitty.conf
+   git -C /etc/nixos add -A
+   sudo nixos-rebuild switch
+   ```
+2. **Option B — Copy any config from `~/.config/` straight into `/etc/nixos/config/`**:
+   ```bash
+   cp -r ~/.config/kitty/* /etc/nixos/config/kitty/
+   # or sync every tracked app config in one command (skipping runtime caches & locks):
+   /etc/nixos/save-configs.sh
+   # or sync specific apps only:
+   /etc/nixos/save-configs.sh nvim mango kitty tmux
+   git -C /etc/nixos add -A
+   sudo nixos-rebuild switch
+   ```
 
 ---
 
@@ -63,6 +113,7 @@ A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by
    git -C /etc/nixos add -A
    sudo nixos-rebuild switch --flake /etc/nixos#nixos --extra-experimental-features "nix-command flakes"
    ```
+   Every dotfile in `/etc/nixos/config/*` is automatically installed into `~/.config/*`!
 
 ---
 
@@ -70,7 +121,7 @@ A clean, reproducible **NixOS + Home Manager** desktop configuration inspired by
 
 Because `/etc/nixos` is owned by your user account, you can edit files and run Git commands directly without `sudo`:
 
-- **Add or remove packages**:
+- **Add or remove packages** (one package per line):
   ```bash
   nvim /etc/nixos/home.nix
   git -C /etc/nixos add -A
@@ -82,20 +133,17 @@ Because `/etc/nixos` is owned by your user account, you can edit files and run G
   git -C /etc/nixos add -A
   sudo nixos-rebuild switch
   ```
+- **Save live `~/.config` tweaks & push to GitHub**:
+  ```bash
+  /etc/nixos/save-configs.sh
+  git -C /etc/nixos add -A
+  git -C /etc/nixos commit -m "Update configs"
+  git -C /etc/nixos push
+  ```
 - **Update all flake inputs & packages**:
   ```bash
   nix flake update --flake /etc/nixos
   sudo nixos-rebuild switch
-  ```
-- **Test a package temporarily without installing it**:
-  ```bash
-  nix shell nixpkgs#<package>
-  ```
-- **Commit & push changes to GitHub**:
-  ```bash
-  git -C /etc/nixos add -A
-  git -C /etc/nixos commit -m "Update config"
-  git -C /etc/nixos push
   ```
 
 ---
@@ -125,7 +173,7 @@ Because `/etc/nixos` is owned by your user account, you can edit files and run G
 | :--- | :--- |
 | `Ctrl + Alt + K` | Searchable keybindings cheatsheet |
 | `Super + Ctrl + V` / `Super + Ctrl + E` | Clipboard history / Emoji picker |
-| `Super + Shift + Space` | Switch keyboard layout (Mango) / Toggle bar (Hyprland) |
+| `Super + Shift + Space` | Switch keyboard layout (Mango/Niri) / Toggle bar (Hyprland) |
 | `Super + Shift + Backspace` | Toggle Zen `0`-gaps mode |
 | `Super + Alt + I` / `Super + Ctrl + N` | Toggle Stay-Awake inhibitor / Toggle Nightlight (`4000K`) |
 | `Super + Ctrl + Alt + ,` | Toggle Do Not Disturb (Dunst) |

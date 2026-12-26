@@ -1,0 +1,9 @@
+[config]
+reload_apps = false
+fallback_color = "#7aa2f7"
+source_color_index = 0
+
+[templates.omarchy]
+input_path = "~/.config/matugen/templates/quickshell-colors.json.tpl"
+output_path = "~/.cache/theme/matugen-raw.json"
+post_hook = "sh -c 'export PATH=\"$HOME/.local/bin:$PATH\"; [ \"${OMARCHY_MATUGEN_HOOK:-0}\" = \"1\" ] || omarchy-matugen --apply-raw --no-notify'"
