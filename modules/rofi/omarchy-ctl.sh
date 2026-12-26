@@ -364,8 +364,10 @@ do_webapp() { local adir="$HOME/.local/share/applications" idir="$HOME/.local/sh
       idx="$(printf '%s\n' "${nms[@]}" | rofi_sub "$fh" "  Remove WebApp" -format "i")"
       [[ "$idx" =~ ^[0-9]+$ ]] && [ "$idx" -lt "${#fls[@]}" ] && { rm -f "${fls[$idx]}"; do_osd -i "info" -m "Removed: ${nms[$idx]}"; } ;;
   esac; }
-do_nixos() { local fdir="$HOME/.dotfiles"; [ -f "$fdir/flake.nix" ] || fdir="$HOME/nixy_dots"
-  tui() { nohup kitty --class floating-tui -T "  NixOS — $1" sh -c "printf '\033[1;36m  NixOS · %s\033[0m\n\n' '$1'; $2 && printf '\n\033[1;32m✓ Done.\033[0m\n' || printf '\n\033[1;31m✗ Failed.\033[0m\n'; printf 'Press Enter to close...'; IFS= read -r _" >/dev/null 2>&1 & }
+do_nixos() { local fdir="/etc/nixos"
+  if [ ! -f "$fdir/flake.nix" ]; then
+    if [ -f "$HOME/.dotfiles/flake.nix" ]; then fdir="$HOME/.dotfiles"; else fdir="$HOME/nixy_dots"; fi; fi
+  tui() { nohup kitty --class floating-tui -T "  NixOS — $1" sh -c "printf '\033[1;36m  NixOS · %s (%s)\033[0m\n\n' '$1' '${fdir}'; $2 && printf '\n\033[1;32m✓ Done.\033[0m\n' || printf '\n\033[1;31m✗ Failed.\033[0m\n'; printf 'Press Enter to close...'; IFS= read -r _" >/dev/null 2>&1 & }
   case "${1:-menu}" in
     rebuild|switch) tui "Rebuild Switch" "sudo nixos-rebuild switch --flake \"${fdir}#nixos\"" ;;
     update|upgrade) tui "Flake Update" "nix flake update --flake \"${fdir}\" && sudo nixos-rebuild switch --flake \"${fdir}#nixos\"" ;;
@@ -374,8 +376,12 @@ do_nixos() { local fdir="$HOME/.dotfiles"; [ -f "$fdir/flake.nix" ] || fdir="$HO
     generations|list) tui "Generations" "nixos-rebuild list-generations" ;;
     menu)
       local fh=0 ch; [ "${2:-}" = "--from-hub" ] && fh=1
-      ch="$(printf '%s\n' "  Rebuild" "󰚰  Update" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" | rofi_sub "$fh" "  NixOS")"
-      case "$ch" in *"Rebuild"*) do_nixos rebuild ;; *"Update"*) do_nixos update ;; *"Rollback"*) do_nixos rollback ;; *"Clean"*) do_nixos gc ;; *"Generations"*) do_nixos generations ;; esac ;;
+      ch="$(printf '%s\n' "  Rebuild" "󰚰  Update" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" "  Packages" "  Edit Flake" | rofi_sub "$fh" "  NixOS")"
+      case "$ch" in
+        *"Rebuild"*) do_nixos rebuild ;; *"Update"*) do_nixos update ;; *"Rollback"*) do_nixos rollback ;;
+        *"Clean"*) do_nixos gc ;; *"Generations"*) do_nixos generations ;;
+        *"Packages"*) nohup kitty -e nvim "$(if [ -f "$fdir/home.nix" ]; then echo "$fdir/home.nix"; else echo "$fdir/flake.nix"; fi)" >/dev/null 2>&1 & ;;
+        *"Edit Flake"*) nohup kitty -e nvim "$fdir/flake.nix" >/dev/null 2>&1 & ;; esac ;;
   esac; }
 TOOL="${0##*/}"
 [ "$TOOL" = "omarchy-ctl" ] && { TOOL="${1:-}"; shift || true; }

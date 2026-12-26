@@ -7,7 +7,9 @@ rofi_hub_index() { local prompt="$1" sel="${2:-0}" back="${3:-1}"
   [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
   rofi "${args[@]}"; }
 open_ed() { nohup kitty -e nvim "$1" >/dev/null 2>&1 & }
-flake_file() { [ -f "$HOME/.dotfiles/flake.nix" ] && echo "$HOME/.dotfiles/flake.nix" || echo "$HOME/nixy_dots/flake.nix"; }
+nixos_dir() { if [ -f /etc/nixos/flake.nix ]; then echo "/etc/nixos"; elif [ -f "$HOME/.dotfiles/flake.nix" ]; then echo "$HOME/.dotfiles"; else echo "$HOME/nixy_dots"; fi; }
+home_file() { local d; d="$(nixos_dir)"; if [ -f "$d/home.nix" ]; then echo "$d/home.nix"; else echo "$d/flake.nix"; fi; }
+flake_file() { echo "$(nixos_dir)/flake.nix"; }
 run_child() { local rc=0; "$@" || rc=$?; [ "$rc" -eq 10 ] && return 10; exit 0; }
 scan_desktop_apps() { local cands=("$HOME/.local/share/applications") dirs=() seen=":" d p f files=() prev_ng
   if [ -n "${XDG_DATA_DIRS:-}" ]; then
@@ -86,21 +88,21 @@ menu_capture() { local idx rc=0
   esac; }
 menu_setup() { local sel=0 idx rc
   while true; do
-    rc=0; idx="$(printf '%s\n' "󰈎  Power  ▸" "󰍹  Scale  ▸" "󰖟  Add WebApp" "󰆴  Del WebApp  ▸" "  NixOS Flake" "󰖲  Hyprland" "󰖲  Mango" "  Quickshell" "  Neovim" | rofi_hub_index "  Setup" "$sel" 1)" || rc=$?
+    rc=0; idx="$(printf '%s\n' "󰈎  Power  ▸" "󰍹  Scale  ▸" "󰖟  Add WebApp" "󰆴  Del WebApp  ▸" "  Packages" "  NixOS Flake" "󰖲  Hyprland" "󰖲  Mango" "  Quickshell" "  Neovim" | rofi_hub_index "  Setup" "$sel" 1)" || rc=$?
     [ "$rc" -eq 10 ] && return 10; [ "$rc" -ne 0 ] && exit 0; sel="${idx:-0}"
     case "$idx" in
       0) run_child omarchy-powerprofile menu --from-hub || continue ;; 1) run_child omarchy-monitor-scale menu --from-hub || continue ;;
       2) exec omarchy-webapp install ;; 3) run_child omarchy-webapp remove --from-hub || continue ;;
-      4) open_ed "$(flake_file)"; exit 0 ;; 5) open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;;
-      6) open_ed "$HOME/.config/mango/config.conf"; exit 0 ;; 7) open_ed "$HOME/.config/quickshell/shell.qml"; exit 0 ;;
-      8) open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;; *) exit 0 ;;
+      4) open_ed "$(home_file)"; exit 0 ;; 5) open_ed "$(flake_file)"; exit 0 ;;
+      6) open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;; 7) open_ed "$HOME/.config/mango/config.conf"; exit 0 ;;
+      8) open_ed "$HOME/.config/quickshell/shell.qml"; exit 0 ;; 9) open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;; *) exit 0 ;;
     esac; done; }
 menu_nixos() { local idx rc=0
-  idx="$(printf '%s\n' "  Rebuild" "󰚰  Update" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" "  Edit Flake" | rofi_hub_index "  NixOS" 0 1)" || rc=$?
+  idx="$(printf '%s\n' "  Rebuild" "󰚰  Update" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" "  Packages" "  Edit Flake" | rofi_hub_index "  NixOS" 0 1)" || rc=$?
   [ "$rc" -eq 10 ] && return 10; [ "$rc" -ne 0 ] && exit 0
   case "$idx" in
     0) exec omarchy-nixos rebuild ;; 1) exec omarchy-nixos update ;; 2) exec omarchy-nixos rollback ;; 3) exec omarchy-nixos gc ;;
-    4) exec omarchy-nixos generations ;; 5) open_ed "$(flake_file)"; exit 0 ;; *) exit 0 ;;
+    4) exec omarchy-nixos generations ;; 5) open_ed "$(home_file)"; exit 0 ;; 6) open_ed "$(flake_file)"; exit 0 ;; *) exit 0 ;;
   esac; }
 menu_system() { local idx rc=0
   idx="$(printf '%s\n' "  About" "  Lock" "󰒲  Suspend" "󰑓  Reboot" "󰐥  Shutdown" "󰍃  Logout" | rofi_hub_index "  System" 0 1)" || rc=$?
@@ -119,7 +121,7 @@ ROOT_ITEMS=(
   "󰕾  Audio Output" "󰈎  Power  ▸" "󰍹  Scale  ▸" "󰩭  Screenshot" "󰹑  Full Screen"
   "󰻂  Record" "󰍬  Rec + Audio" "󰈈  OCR Text" "󰐲  Scan QR" "󰈊  Color Pick"
   "󰖟  Add WebApp" "󰆴  Del WebApp  ▸" "  NixOS Rebuild" "󰚰  NixOS Update" "󰃢  NixOS Clean"
-  "  About NixOS" "  NixOS Flake" "󰖲  Hyprland Conf" "󰖲  Mango Conf" "  Neovim Conf"
+  "  About NixOS" "  NixOS Packages" "  NixOS Flake" "󰖲  Hyprland Conf" "󰖲  Mango Conf" "  Neovim Conf"
   "  Lock Screen" "󰒲  Suspend" "󰑓  Reboot" "󰐥  Shutdown"
 )
 main_menu() { local sel=0 idx rc
@@ -149,8 +151,8 @@ main_menu() { local sel=0 idx rc
       *"Color Pick"*)        nohup hyprpicker -a >/dev/null 2>&1 & exit 0 ;; *"Add WebApp"*)        exec omarchy-webapp install ;;
       *"Del WebApp"*)        run_child omarchy-webapp remove --from-hub || continue ;; *"NixOS Rebuild"*)     exec omarchy-nixos rebuild ;;
       *"NixOS Update"*)      exec omarchy-nixos update ;; *"NixOS Clean"*)       exec omarchy-nixos gc ;;
-      *"About NixOS"*)       exec omarchy-about ;; *"NixOS Flake"*)       open_ed "$(flake_file)"; exit 0 ;;
-      *"Hyprland Conf"*)     open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;;
+      *"About NixOS"*)       exec omarchy-about ;; *"NixOS Packages"*)    open_ed "$(home_file)"; exit 0 ;;
+      *"NixOS Flake"*)       open_ed "$(flake_file)"; exit 0 ;; *"Hyprland Conf"*)     open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;;
       *"Mango Conf"*)        open_ed "$HOME/.config/mango/config.conf"; exit 0 ;;
       *"Neovim Conf"*)       open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;; *"Lock Screen"*)       exec omarchy-lock ;;
       *"Suspend"*)           exec systemctl suspend ;; *"Reboot"*)            exec systemctl reboot ;;

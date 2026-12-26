@@ -1,7 +1,11 @@
-{ config, lib, pkgs, ... }:
 {
-  home.packages = with pkgs; [ awww imagemagick ffmpeg ];
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
+{
   xdg.configFile = {
     "omarchy/wallpaper-picker/shell.qml".source = ./wallpaper/shell.qml;
     "rofi/omarchy-wallpaper.rasi".source = ./wallpaper/omarchy-wallpaper.rasi;

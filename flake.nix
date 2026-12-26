@@ -1,19 +1,70 @@
 {
-  description = "Reproducible, bloat-free Omarchy-inspired NixOS + Home Manager flake";
+  description = "NixOS + Home Manager Omarchy configuration flake";
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    home-manager = { url = "github:nix-community/home-manager"; inputs.nixpkgs.follows = "nixpkgs"; };
+
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    helium = {
+      url = "github:schembriaiden/helium-browser-nix-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
-  outputs = { self, nixpkgs, home-manager, ... }@inputs:
+
+  outputs =
+    {
+      self,
+      nixpkgs,
+      home-manager,
+      ...
+    }@inputs:
     let
-      hosts.nixos = { username = "mwx"; system = "x86_64-linux"; gpuProfile = "intel-nvidia-prime"; intelBusId = "PCI:0:2:0"; nvidiaBusId = "PCI:1:0:0"; };
-      mkHost = host: { username ? "mwx", system ? "x86_64-linux", gpuProfile ? "generic", intelBusId ? "PCI:0:2:0", nvidiaBusId ? "PCI:1:0:0" }:
-        nixpkgs.lib.nixosSystem {
-          inherit system;
-          specialArgs = { inherit inputs host username gpuProfile intelBusId nvidiaBusId; };
-          modules = [ ./hosts/${host} home-manager.nixosModules.home-manager {
-            home-manager = { useGlobalPkgs = true; useUserPackages = true; backupFileExtension = "backup"; extraSpecialArgs = { inherit inputs host username gpuProfile; }; users.${username} = import ./home; };
-          } ];
+      # Machine settings (change these when deploying to another PC)
+      host = "nixos";
+      username = "mwx";
+      system = "x86_64-linux";
+      # gpuProfile: "intel-nvidia-prime" | "intel" | "amd" | "nvidia" | "generic"
+      gpuProfile = "intel-nvidia-prime";
+      intelBusId = "PCI:0:2:0";
+      nvidiaBusId = "PCI:1:0:0";
+    in
+    {
+      nixosConfigurations.${host} = nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs = {
+          inherit
+            inputs
+            host
+            username
+            gpuProfile
+            intelBusId
+            nvidiaBusId
+            ;
         };
-    in { nixosConfigurations = nixpkgs.lib.mapAttrs mkHost hosts; };
+        modules = [
+          ./hardware-configuration.nix
+          ./config.nix
+
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.backupFileExtension = "backup";
+            home-manager.extraSpecialArgs = {
+              inherit
+                inputs
+                host
+                username
+                gpuProfile
+                ;
+            };
+            home-manager.users.${username} = import ./home.nix;
+          }
+        ];
+      };
+    };
 }

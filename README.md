@@ -1,60 +1,74 @@
-#  Nixy Dots (`~/.dotfiles` / `~/nixy_dots`)
+#  Nixy Dots (`/etc/nixos` · `~/.dotfiles`)
 
-Minimal, 100% reproducible **Omarchy-inspired NixOS + Home Manager flake** built for zero-bloat single-PC or multi-PC deployment.
+Reproducible **Omarchy-inspired NixOS + Home Manager flake** structured with a clean, classic flat `/etc/nixos/` layout (`flake.nix`, `config.nix`, `hardware-configuration.nix`, `home.nix`, `modules/*`) and human-readable one-package-per-line `with pkgs; [` lists.
 
-## Highlights
+## Repository Layout (`/etc/nixos`)
 
-- **Sharp `0px` Hyprland + MangoWC**: `1.0`/`0.92` opacity, snappy Bezier animations, PiP & `Super+O` pop-out rules, dual-boot-safe `systemd-boot` (`canTouchEfiVariables = false`), TLP + RAPL power hooks, and multi-PC `gpuProfile` drivers.
-- **Zero-Fork Quickshell Bar + Native OSD**: Event-driven `FileView` (`/proc/stat`, `/proc/meminfo`, `/proc/loadavg`, `colors.json`) + reactive `Pipewire`/`UPower`/`Mpris`/`Bluetooth` (`<= 4 forks/min`), visible `CPU %`, `RAM %`, and `Battery %`, `±1%` volume step, and `<10ms` visibility toggle.
-- **Unified `Super + Space` Folder-Tree Hub**: `230px × 10 lines` `0px`-corner portrait Rofi hub with native `Apps ▸` subfolder and `Right`/`Left` arrow tree navigation.
-- **Image-Only Horizontal Filmstrip (`Super + W`)**: `16:9` centered `0px`-corner QML filmstrip backed by `480×270` cached thumbnails (`swww` `0.4s` fade + live `matugen` palette sync).
-- **Single-Source 25-Theme Engine + Centered LazyVim**: Single `palettes.json` + consolidated `omarchy-ctl` multi-call suite driving Kitty, Foot, Quickshell, Waybar, Rofi, Btop, Dunst, Hyprland, Mango, and Neovim (`width = 60` ` NIXOS` dashboard + high-contrast `Visual` mode).
+```text
+/etc/nixos/
+├── flake.nix                  # Flake entrypoint (`host`, `username`, `gpuProfile`)
+├── flake.lock                 # Pinned `nixpkgs`, `home-manager` & `helium`
+├── config.nix                 # System config (GPU, TLP, SDDM, Hyprland, Mango, PipeWire, Docker, fonts)
+├── hardware-configuration.nix # Machine disk UUIDs & kernel modules (`nixos-generate-config`)
+├── home.nix                   # User packages (strictly ONE package per line!) + GTK/cursor/MIME
+├── sync-to-etc-nixos.sh       # 1-command installer into `/etc/nixos` (user-owned, no sudo to edit!)
+└── modules/
+    ├── hyprland.nix           # 0px Hyprland, Mango seed, keybinds, hyprlock/idle/sunset & Waybar
+    ├── quickshell.nix         # Zero-fork Quickshell bar (`CPU %`, `RAM %`, `Battery %`), OSD & IPC
+    ├── rofi.nix               # Unified 230px × 10 portrait Rofi hub & consolidated `omarchy-ctl`
+    ├── wallpaper.nix          # Horizontal filmstrip QML (`Super+W`) & 480×270 thumbnail cache
+    ├── neovim.nix             # Centered LazyVim dashboard + live 25-theme & `matugen` sync
+    ├── terminal.nix           # Kitty, Foot, Yazi, Starship, Btop, Lazygit, Fastfetch & `M-d` Tmux
+    └── theme.nix              # Single-source `palettes.json` + writable state bootstrap
+```
+
+---
+
+## Install / Copy into `/etc/nixos` on This Machine
+
+**Option A — Direct `cp` command** (backs up `/etc/nixos` first, then copies the config straight into `/etc/nixos/`):
+
+```bash
+sudo cp -a /etc/nixos /etc/nixos.bak && sudo cp -rf ~/nixy_dots/. /etc/nixos/ && sudo chown -R "$USER:users" /etc/nixos
+sudo nixos-rebuild switch --flake /etc/nixos#nixos
+```
+
+**Option B — Helper script** (backs up `/etc/nixos`, syncs, sets user ownership & Git `safe.directory`):
+
+```bash
+sudo ~/nixy_dots/sync-to-etc-nixos.sh
+sudo nixos-rebuild switch --flake /etc/nixos#nixos
+```
+
+### Everyday Workflow in `/etc/nixos`
+
+1. **Add or remove user packages** (one package per line, organized by category):
+   ```bash
+   nvim /etc/nixos/home.nix
+   ```
+2. **Edit system-level services/drivers**:
+   ```bash
+   nvim /etc/nixos/config.nix
+   ```
+3. **Apply changes** (or use `Super + Space` → `NixOS ▸` → `Rebuild`):
+   ```bash
+   git -C /etc/nixos add -A
+   sudo nixos-rebuild switch --flake /etc/nixos#nixos
+   ```
 
 ---
 
 ## Deploying to Another NixOS PC
 
-Zero `/home/<user>` paths are hardcoded anywhere in `hosts/`, `home/`, or `modules/`.
-
-### Quick Single-PC Deploy
-
 ```bash
-nix-shell -p git --run "git clone git@github.com:cosmicguy42-dotcom/Nixy-dots.git ~/.dotfiles"
-cp /etc/nixos/hardware-configuration.nix ~/.dotfiles/hosts/nixos/hardware-configuration.nix
-# Edit `hosts.nixos.username` and `hosts.nixos.gpuProfile` in ~/.dotfiles/flake.nix:
-#   "generic" | "intel" | "amd" | "nvidia" | "intel-nvidia-prime"
-git -C ~/.dotfiles add -A
-sudo nixos-rebuild switch --flake ~/.dotfiles#nixos --extra-experimental-features 'nix-command flakes'
-```
-
-### Multi-PC Setup (Multiple Hosts in One Repo)
-
-```bash
-cd ~/.dotfiles && cp -r hosts/nixos hosts/desktop
-cp /etc/nixos/hardware-configuration.nix hosts/desktop/hardware-configuration.nix
-# Add `desktop = { username = "your-user"; system = "x86_64-linux"; gpuProfile = "amd"; };` to `hosts` in flake.nix
-git -C ~/.dotfiles add -A
-sudo nixos-rebuild switch --flake ~/.dotfiles#desktop --extra-experimental-features 'nix-command flakes'
-```
-
----
-
-## Architecture
-
-```text
-~/.dotfiles/
-├── flake.nix                  # Multi-host roster (`username`, `gpuProfile`, PCI bus IDs)
-├── flake.lock                 # Pinned `nixpkgs` + `home-manager`
-├── hosts/nixos/               # Hardware scan + GPU-profile-aware system configuration
-├── home/default.nix           # Lean desktop packages, Bibata cursor, GTK & MIME
-└── modules/
-    ├── hyprland.nix           # 0px Hyprland, Mango seed, keybinds, hyprlock/idle/sunset & Waybar
-    ├── quickshell.nix         # Zero-fork Quickshell bar, OSD & IPC endpoints
-    ├── rofi.nix               # Unified 230px × 10 Rofi hub & consolidated `omarchy-ctl` scripts
-    ├── wallpaper.nix          # Horizontal filmstrip QML & 480×270 thumbnail cache
-    ├── neovim.nix             # Centered LazyVim dashboard + live 25-theme & `matugen` sync
-    ├── terminal.nix           # Kitty, Foot, Yazi, Starship, Btop, Lazygit, Fastfetch & `M-d` Tmux
-    └── theme.nix              # Single-source `palettes.json` + writable state bootstrap
+nix-shell -p git --run "git clone git@github.com:cosmicguy42-dotcom/Nixy-dots.git ~/nixy_dots"
+# 1. Keep the new PC's real hardware-configuration.nix:
+cp /etc/nixos/hardware-configuration.nix ~/nixy_dots/hardware-configuration.nix
+# 2. Edit `username` and `gpuProfile` ("generic" | "intel" | "amd" | "nvidia" | "intel-nvidia-prime") in ~/nixy_dots/flake.nix
+# 3. Copy into /etc/nixos/ (or run `sudo ~/nixy_dots/sync-to-etc-nixos.sh`):
+sudo cp -rf ~/nixy_dots/. /etc/nixos/ && sudo chown -R "$USER:users" /etc/nixos
+git -C /etc/nixos add -A
+sudo nixos-rebuild switch --flake /etc/nixos#nixos --extra-experimental-features 'nix-command flakes'
 ```
 
 ---
