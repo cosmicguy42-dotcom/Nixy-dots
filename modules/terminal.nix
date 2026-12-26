@@ -1,8 +1,10 @@
 # ==============================================================================
 # Module: modules/terminal.nix
 # Terminal-first Omarchy suite: Kitty (dynamic theme include + remote socket),
-# Foot (dynamic theme include), Yazi, Dunst (0px sharp notifications), and Tmux
-# (`M-d` prefix + Catppuccin + Wayland/X11 clipboard integration).
+# Foot (dynamic theme include), Yazi, Dunst (0px sharp notifications), Starship
+# (` ` NixOS prompt), Fastfetch (`nixos_small`), Lazygit (`border: single`),
+# Btop (`rounded_corners = false`, `color_theme = "current"`), `.XCompose`, and
+# Tmux (`M-d` prefix + Catppuccin + Wayland/X11 clipboard integration).
 # ==============================================================================
 
 {
@@ -40,6 +42,55 @@ let
       exec xclip -in -selection clipboard >/dev/null 2>&1
     '';
   };
+
+  defaultKittyConf = pkgs.writeText "omarchy-kitty.conf" ''
+    font_family      JetBrainsMono Nerd Font
+    font_size        12.0
+    disable_ligatures always
+
+    window_padding_width 4
+    window_margin_width  0
+    hide_window_decorations yes
+    background_opacity 1.0
+    confirm_os_window_close 0
+
+    cursor_shape block
+    cursor_blink_interval 0.5
+    cursor_trail 1
+    shell_integration no-cursor
+
+    allow_remote_control socket-only
+    listen_on unix:/tmp/kitty-omarchy
+
+    include current-theme.conf
+  '';
+
+  defaultFootIni = pkgs.writeText "omarchy-foot.ini" ''
+    [main]
+    font=JetBrainsMono Nerd Font:size=12, Symbols Nerd Font Mono:size=12
+    pad=4x4
+    include=~/.config/foot/current-theme.ini
+
+    [scrollback]
+    lines=10000
+
+    [cursor]
+    blink=no
+  '';
+
+  defaultBtopConf = pkgs.writeText "omarchy-btop.conf" ''
+    color_theme = "current"
+    theme_background = true
+    truecolor = true
+    vim_keys = true
+    rounded_corners = false
+    graph_symbol = "braille"
+    shown_boxes = "cpu mem net proc"
+    update_ms = 2000
+    proc_sorting = "cpu lazy"
+    proc_gradient = true
+    save_config_on_exit = true
+  '';
 
   defaultTmuxConf = pkgs.writeText "omarchy-tmux.conf" ''
     # Allow graphics passthrough (e.g., Kitty image protocol for fastfetch)
@@ -101,40 +152,141 @@ in
     tmuxClipPkg
   ];
 
+  home.file.".XCompose".text = ''
+    include "%L"
+
+    # Omarchy Typography & Developer Compose Sequences (<Multi_key>)
+    <Multi_key> <minus> <minus> <minus> : "—"   U2014 # Em dash
+    <Multi_key> <minus> <minus> <period> : "–"  U2013 # En dash
+    <Multi_key> <period> <period> : "…"         U2026 # Ellipsis
+    <Multi_key> <minus> <greater> : "→"         U2192 # Right arrow
+    <Multi_key> <less> <minus> : "←"            U2190 # Left arrow
+    <Multi_key> <equal> <greater> : "⇒"         U21D2 # Double right arrow
+    <Multi_key> <less> <equal> : "≤"            U2264 # Less than or equal
+    <Multi_key> <greater> <equal> : "≥"         U2265 # Greater than or equal
+    <Multi_key> <exclam> <equal> : "≠"          U2260 # Not equal
+    <Multi_key> <o> <o> : "°"                   U00B0 # Degree symbol
+    <Multi_key> <c> <m> : "✓"                   U2713 # Check mark
+    <Multi_key> <x> <m> : "✗"                   U2717 # Ballot X
+  '';
+
   xdg.configFile = {
-    "kitty/kitty.conf".text = ''
-      font_family      JetBrainsMono Nerd Font
-      font_size        12.0
-      disable_ligatures always
+    "starship.toml".text = ''
+      add_newline = true
+      command_timeout = 1000
+      format = "$os$directory$git_branch$git_status$nix_shell$character"
 
-      window_padding_width 4
-      window_margin_width  0
-      hide_window_decorations yes
-      background_opacity 1.0
-      confirm_os_window_close 0
+      [character]
+      success_symbol = "[❯](bold blue)"
+      error_symbol = "[❯](bold red)"
+      vimcmd_symbol = "[❮](bold green)"
 
-      cursor_shape block
-      cursor_blink_interval 0.5
-      cursor_trail 1
-      shell_integration no-cursor
+      [os]
+      disabled = false
+      format = "[$symbol](bold cyan)"
 
-      allow_remote_control socket-only
-      listen_on unix:/tmp/kitty-omarchy
+      [os.symbols]
+      NixOS = " "
+      Linux = ""
+      Arch = ""
+      Ubuntu = ""
+      Debian = ""
+      Fedora = ""
+      Macos = ""
+      Windows = ""
+      Unknown = ""
 
-      include current-theme.conf
+      [cmd_duration]
+      disabled = true
+
+      [time]
+      disabled = true
+
+      [directory]
+      style = "bold cyan"
+      truncate_to_repo = false
+      truncation_length = 4
+      truncation_symbol = "…/"
+      read_only = " 󰌾"
+
+      [git_branch]
+      symbol = " "
+      style = "bold purple"
+      format = "[$symbol$branch(:$remote_branch)]($style) "
+      truncation_length = 20
+      truncation_symbol = "…"
+
+      [git_status]
+      style = "bold yellow"
+      format = "([$all_status$ahead_behind]($style) )"
+      conflicted = "="
+      ahead = "⇡"
+      behind = "⇣"
+      diverged = "⇕"
+      untracked = "?"
+      stashed = "$"
+      modified = "!"
+      staged = "+"
+      renamed = "»"
+      deleted = "✘"
+
+      [nix_shell]
+      symbol = " "
+      style = "bold blue"
+      format = "via [$symbol$state]($style) "
+      impure_msg = "dev"
+      pure_msg = "pure"
     '';
 
-    "foot/foot.ini".text = ''
-      [main]
-      font=JetBrainsMono Nerd Font:size=12, Symbols Nerd Font Mono:size=12
-      pad=4x4
-      include=~/.config/foot/current-theme.ini
+    "fastfetch/config.jsonc".text = ''
+      {
+        "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+        "logo": {
+          "source": "nixos_small",
+          "padding": {
+            "top": 1,
+            "right": 3
+          }
+        },
+        "modules": [
+          "title",
+          "separator",
+          "os",
+          "kernel",
+          "uptime",
+          "packages",
+          "wm",
+          "terminal",
+          "cpu",
+          "memory",
+          "break",
+          "colors"
+        ]
+      }
+    '';
 
-      [scrollback]
-      lines=10000
-
-      [cursor]
-      blink=no
+    "lazygit/config.yml".text = ''
+      gui:
+        nerdFontsVersion: "3"
+        border: single
+        showFileTree: true
+        showBottomLine: false
+        showCommandLog: false
+        theme:
+          activeBorderColor:
+            - blue
+            - bold
+          inactiveBorderColor:
+            - default
+          selectedLineBgColor:
+            - reverse
+      git:
+        pagers:
+          - colorArg: always
+            useConfig: true
+      disableStartupPopups: true
+      notARepository: skip
+      promptToReturnFromSubprocess: false
     '';
 
     "dunst/dunstrc".text = ''
@@ -221,10 +373,31 @@ in
     '';
   };
 
-  # Seed ~/.config/tmux/tmux.conf ONLY if absent so user's existing tmux.conf stays untouched
-  home.activation.omarchySeedTmux = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # Seed writable terminal & TUI configs so runtime tools (`omarchy-font`, `btop`, user `tmux`)
+  # can modify them freely without colliding with read-only /nix/store symlinks.
+  home.activation.omarchySeedTerminalConfigs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p \
+      "$HOME/.config/kitty" \
+      "$HOME/.config/foot" \
+      "$HOME/.config/btop" \
+      "$HOME/.config/tmux"
+
+    if [ ! -f "$HOME/.config/kitty/kitty.conf" ]; then
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp "${defaultKittyConf}" "$HOME/.config/kitty/kitty.conf"
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod 0644 "$HOME/.config/kitty/kitty.conf"
+    fi
+
+    if [ ! -f "$HOME/.config/foot/foot.ini" ]; then
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp "${defaultFootIni}" "$HOME/.config/foot/foot.ini"
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod 0644 "$HOME/.config/foot/foot.ini"
+    fi
+
+    if [ ! -f "$HOME/.config/btop/btop.conf" ]; then
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp "${defaultBtopConf}" "$HOME/.config/btop/btop.conf"
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod 0644 "$HOME/.config/btop/btop.conf"
+    fi
+
     if [ ! -f "$HOME/.config/tmux/tmux.conf" ]; then
-      $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$HOME/.config/tmux"
       $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp "${defaultTmuxConf}" "$HOME/.config/tmux/tmux.conf"
       $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod 0644 "$HOME/.config/tmux/tmux.conf"
     fi

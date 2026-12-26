@@ -2,7 +2,7 @@
 # Module: modules/hyprland.nix
 # Sharp 0px Omarchy Hyprland compositor (`active_opacity = 1.0`,
 # `inactive_opacity = 0.92`), keybinds, `swww-daemon` + `~/.cache/current-wallpaper`
-# restore, `hyprlock`, `hypridle`, `hyprsunset`, and optional 0px Waybar.
+# restore, `hyprlock`, `hypridle`, and `hyprsunset` (Quickshell is the sole bar).
 # Zero hardcoded user paths — uses `${config.home.homeDirectory}` / `$HOME` / `~`.
 # ==============================================================================
 
@@ -218,23 +218,35 @@ in
 
       windowrule = [
         "suppress_event maximize, match:class .*"
-        "float on, match:class ^(floating-btop|floating-tui|tui\\.floating\\..*|org\\.pulseaudio\\.pavucontrol|pavucontrol|.blueman-manager-wrapped|nm-connection-editor)$"
-        "center on, match:class ^(floating-btop|floating-tui|tui\\.floating\\..*|org\\.pulseaudio\\.pavucontrol|pavucontrol|.blueman-manager-wrapped|nm-connection-editor)$"
-        "size 960 640, match:class ^(floating-btop|floating-tui|tui\\.floating\\..*)$"
-        "size 780 520, match:class ^(org\\.pulseaudio\\.pavucontrol|pavucontrol)$"
-        "float on, match:title ^(Picture-in-Picture)$"
-        "pin on, match:title ^(Picture-in-Picture)$"
+        "float on, match:class ^(floating-btop|floating-tui|tui\\.floating\\..*)$"
+        "center on, match:class ^(floating-btop|floating-tui|tui\\.floating\\..*)$"
+        "size 920 620, match:class ^(floating-btop|floating-tui|tui\\.floating\\..*)$"
+        "float on, match:class ^(xdg-desktop-portal-gtk|org\\.pulseaudio\\.pavucontrol|pavucontrol|.blueman-manager-wrapped|blueman-manager|nm-connection-editor)$"
+        "center on, match:class ^(xdg-desktop-portal-gtk|org\\.pulseaudio\\.pavucontrol|pavucontrol|.blueman-manager-wrapped|blueman-manager|nm-connection-editor)$"
+        "size 880 600, match:class ^(xdg-desktop-portal-gtk|org\\.pulseaudio\\.pavucontrol|pavucontrol|.blueman-manager-wrapped|blueman-manager|nm-connection-editor)$"
+        "float on, match:title ^(Picture[- ]in[- ]Picture)$"
+        "pin on, match:title ^(Picture[- ]in[- ]Picture)$"
+        "keep_aspect_ratio on, match:title ^(Picture[- ]in[- ]Picture)$"
+        "size 600 338, match:title ^(Picture[- ]in[- ]Picture)$"
         "opacity 1.0 override 1.0 override, match:class ^(mpv|qimgv)$"
+      ];
+
+      layerrule = [
+        "no_anim on, match:namespace ^(omarchy-bar|omarchy-osd|rofi|selection|dunst)$"
       ];
 
       bind =
         [
           # --- Core Launchers & Controls ---
           "$mainMod, Return, exec, kitty"
+          "$mainMod ALT, Return, exec, sh -c 'kitty --directory \"$(omarchy-cmd-terminal-cwd)\"'"
           "$mainMod, Space, exec, omarchy-menu"
           "$mainMod, R, exec, pkill -x rofi || rofi -show drun"
-          "$mainMod CTRL, Space, exec, cycle-wallpaper"
+          "$mainMod CTRL, O, exec, omarchy-menu --menu toggle"
+          "$mainMod CTRL, C, exec, omarchy-menu --menu capture"
+          "$mainMod, W, exec, omarchy-wallpaper menu"
           "$mainMod SHIFT, W, exec, omarchy-wallpaper menu"
+          "$mainMod CTRL, Space, exec, cycle-wallpaper"
           "$mainMod SHIFT, T, exec, set-theme --menu"
           "$mainMod CTRL, E, exec, omarchy-emoji"
           "$mainMod CTRL, V, exec, omarchy-clipboard"
@@ -244,21 +256,32 @@ in
           "$mainMod, E, exec, pcmanfm-qt"
           "$mainMod, Y, exec, kitty -e yazi"
           "$mainMod, B, exec, librewolf"
-          "$mainMod, N, exec, kitty -e nvim"
+          "$mainMod, N, exec, spotify"
           "$mainMod, T, exec, kitty --class floating-btop -e btop"
-          "$mainMod, L, exec, hyprlock"
+          "$mainMod, L, exec, omarchy-lock"
+          "$mainMod, P, exec, ~/.config/rofi/powermenu.sh"
+          "$mainMod SHIFT, R, exec, quickshell-bar restart"
 
-          # --- Window Management ---
-          "$mainMod, W, killactive,"
+          # --- Window Management, Pop-Out & Omarchy Toggles ---
           "$mainMod, Q, killactive,"
           "$mainMod, F, togglefloating,"
           "$mainMod, V, togglefloating,"
+          "$mainMod, O, exec, omarchy-window-pop"
           "$mainMod SHIFT, F, fullscreen, 0"
           "$mainMod, M, fullscreen, 1"
-          "$mainMod, P, pseudo,"
           "$mainMod, J, togglesplit,"
           "$mainMod, S, togglespecialworkspace, magic"
           "$mainMod SHIFT, S, movetoworkspace, special:magic"
+          "$mainMod SHIFT, BackSpace, exec, omarchy-toggle-gaps"
+          "$mainMod SHIFT, Space, exec, omarchy-bar-toggle visibility"
+          "$mainMod CTRL, I, exec, omarchy-toggle-idle"
+          "$mainMod ALT, I, exec, omarchy-toggle-idle"
+          "$mainMod CTRL, N, exec, omarchy-toggle-nightlight"
+          "$mainMod, comma, exec, dunstctl close"
+          "$mainMod SHIFT, comma, exec, dunstctl close-all"
+          "$mainMod CTRL ALT, comma, exec, omarchy-toggle-dnd"
+          "$mainMod, slash, exec, omarchy-monitor-scale up"
+          "$mainMod ALT, slash, exec, omarchy-monitor-scale down"
           "$mainMod SHIFT, E, exit,"
 
           # --- Directional Focus & Window Movement ---
@@ -275,12 +298,16 @@ in
           "$mainMod, Tab, workspace, previous"
           "$mainMod, mouse_down, workspace, e+1"
           "$mainMod, mouse_up, workspace, e-1"
-          "$mainMod SHIFT, Space, exec, hyprctl switchxkblayout all next"
 
-          # --- Screenshots & Screen Recording ---
-          ", Print, exec, omarchy-screenshot region"
+          # --- Screenshots, OCR, Color Picker & Screen Recording ---
+          ", Print, exec, omarchy-screenshot smart"
           "SHIFT, Print, exec, omarchy-screenshot full"
-          "ALT, Print, exec, omarchy-screenrecord"
+          "$mainMod, Print, exec, omarchy-screenshot full"
+          "CTRL, Print, exec, omarchy-screenshot window"
+          "$mainMod CTRL, Print, exec, omarchy-ocr"
+          "$mainMod SHIFT, Print, exec, hyprpicker -a"
+          "ALT, Print, exec, omarchy-screenrecord region"
+          "$mainMod ALT, Print, exec, omarchy-screenrecord both-audio"
         ]
         ++ workspaceBinds;
 
@@ -290,15 +317,18 @@ in
       ];
 
       bindel = [
-        ", XF86AudioRaiseVolume, exec, wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"
-        ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-        ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-        ", XF86AudioMicMute, exec, wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-        ", XF86MonBrightnessUp, exec, brightnessctl set +5%"
-        ", XF86MonBrightnessDown, exec, brightnessctl set 5%-"
+        ", XF86AudioRaiseVolume, exec, omarchy-audio-volume raise"
+        ", XF86AudioLowerVolume, exec, omarchy-audio-volume lower"
+        ", XF86MonBrightnessUp, exec, omarchy-brightness up"
+        ", XF86MonBrightnessDown, exec, omarchy-brightness down"
+        ", XF86KbdBrightnessUp, exec, omarchy-brightness --kbd up"
+        ", XF86KbdBrightnessDown, exec, omarchy-brightness --kbd down"
       ];
 
       bindl = [
+        ", XF86AudioMute, exec, omarchy-audio-volume mute-toggle"
+        "SHIFT, XF86AudioMute, exec, omarchy-audio-switch"
+        ", XF86AudioMicMute, exec, omarchy-audio-volume mic-mute"
         ", XF86AudioNext, exec, playerctl next"
         ", XF86AudioPause, exec, playerctl play-pause"
         ", XF86AudioPlay, exec, playerctl play-pause"
@@ -315,26 +345,40 @@ in
   xdg.configFile."omarchy/mango-keybinds.conf".text = ''
     bind=SUPER,space,spawn,omarchy-menu
     bind=SUPER,r,spawn_shell,pkill -x rofi || rofi -show drun
+    bind=SUPER,q,killclient
     bind=SUPER,f,togglefloating
     bind=SUPER,e,spawn,pcmanfm-qt
+    bind=SUPER,n,spawn,spotify
+    bind=SUPER,w,spawn,omarchy-wallpaper menu
     bind=SUPER+SHIFT,w,spawn,omarchy-wallpaper menu
     bind=SUPER+CTRL,space,spawn,cycle-wallpaper
+    bind=SUPER+ALT,i,spawn,omarchy-toggle-idle
+    bind=SUPER+CTRL,n,spawn,omarchy-toggle-nightlight
     bind=SUPER+CTRL,e,spawn,omarchy-emoji
     bind=SUPER+CTRL,v,spawn,omarchy-clipboard
     bind=CTRL+ALT,k,spawn,omarchy-keybinds
-    bind=NONE,Print,spawn,omarchy-screenshot region
-    bind=SHIFT,Print,spawn,omarchy-screenshot full
-    bind=ALT,Print,spawn,omarchy-screenrecord
+    bind=NONE,Print,spawn,omarchy-screenshot smart
+    bind=SUPER,Print,spawn,omarchy-screenshot full
+    bind=ALT,Print,spawn,omarchy-screenrecord region
+  '';
+
+  # Seed writable ~/.config/mango on fresh installs while preserving existing Mango setup
+  home.activation.omarchySeedMango = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -f "$HOME/.config/mango/config.conf" ]; then
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$HOME/.config/mango"
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp -r "${./mango}/." "$HOME/.config/mango/"
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/chmod -R u+w "$HOME/.config/mango"
+    fi
   '';
 
   # ----------------------------------------------------------------------------
-  # Hypridle, Hyprlock & Hyprsunset
+  # Hypridle, Hyprlock & Hyprsunset (Respects Stay-Awake Indicator State)
   # ----------------------------------------------------------------------------
   services.hypridle = {
     enable = true;
     settings = {
       general = {
-        lock_cmd = "pidof hyprlock || hyprlock";
+        lock_cmd = "omarchy-lock";
         before_sleep_cmd = "loginctl lock-session";
         after_sleep_cmd = "hyprctl dispatch dpms on || true";
         ignore_dbus_inhibit = false;
@@ -343,21 +387,21 @@ in
       listener = [
         {
           timeout = 300;
-          on-timeout = "brightnessctl -s set 15%";
+          on-timeout = "sh -c '[ -f \"$HOME/.local/state/omarchy/indicators/stay-awake\" ] || brightnessctl -s set 20%'";
           on-resume = "brightnessctl -r";
         }
         {
           timeout = 600;
-          on-timeout = "loginctl lock-session";
+          on-timeout = "sh -c '[ -f \"$HOME/.local/state/omarchy/indicators/stay-awake\" ] || loginctl lock-session'";
         }
         {
           timeout = 900;
-          on-timeout = "hyprctl dispatch dpms off";
+          on-timeout = "sh -c '[ -f \"$HOME/.local/state/omarchy/indicators/stay-awake\" ] || hyprctl dispatch dpms off'";
           on-resume = "hyprctl dispatch dpms on";
         }
         {
           timeout = 1800;
-          on-timeout = "systemctl suspend";
+          on-timeout = "sh -c '[ -f \"$HOME/.local/state/omarchy/indicators/stay-awake\" ] || systemctl suspend'";
         }
       ];
     };
@@ -461,7 +505,7 @@ in
   };
 
   # ----------------------------------------------------------------------------
-  # Sharp 0px Waybar (Optional Alternate Bar via `omarchy-bar-toggle`)
+  # Sharp 0px Waybar (Optional Alternate Bar via `omarchy-bar-toggle`, 1% step)
   # ----------------------------------------------------------------------------
   programs.waybar = {
     enable = true;
@@ -553,17 +597,25 @@ in
         };
 
         cpu = {
-          interval = 3;
+          interval = 2;
           format = "󰍛 {usage}%";
-          tooltip-format = "CPU Usage: {usage}%\nClick: Open btop";
+          tooltip-format = "CPU Usage: {usage}%\nClick: Open floating btop";
           on-click = "kitty --class floating-btop -e btop";
+          states = {
+            warning = 80;
+            critical = 95;
+          };
         };
 
         memory = {
-          interval = 5;
+          interval = 3;
           format = "󰘚 {percentage}%";
-          tooltip-format = "RAM: {used:0.1f}GiB / {total:0.1f}GiB ({percentage}%)";
+          tooltip-format = "RAM: {used:0.1f} GiB / {total:0.1f} GiB ({percentage}%)\nClick: Open floating btop";
           on-click = "kitty --class floating-btop -e btop";
+          states = {
+            warning = 75;
+            critical = 90;
+          };
         };
 
         network = {
@@ -594,6 +646,7 @@ in
         pulseaudio = {
           format = "{icon} {volume}%";
           format-muted = " muted";
+          scroll-step = 1;
           format-icons = {
             headphone = "";
             default = [
@@ -602,13 +655,14 @@ in
               ""
             ];
           };
-          on-click = "pamixer -t";
+          on-click = "omarchy-audio-volume mute-toggle";
           on-click-right = "pavucontrol";
-          on-scroll-up = "pamixer -i 5";
-          on-scroll-down = "pamixer -d 5";
+          on-scroll-up = "omarchy-audio-volume raise";
+          on-scroll-down = "omarchy-audio-volume lower";
         };
 
         battery = {
+          interval = 5;
           states = {
             warning = 20;
             critical = 10;
@@ -616,6 +670,13 @@ in
           format = "{icon} {capacity}%";
           format-charging = "󰂄 {capacity}%";
           format-plugged = " {capacity}%";
+          format-full = "󰁹 {capacity}%";
+          tooltip-format-discharging = "{power:>1.1f}W↓ · {capacity}% ({timeTo})";
+          tooltip-format-charging = "{power:>1.1f}W↑ · {capacity}% ({timeTo})";
+          on-click = "$HOME/.config/rofi/powermenu.sh";
+          on-click-right = "omarchy-lock";
+          on-scroll-up = "omarchy-brightness up";
+          on-scroll-down = "omarchy-brightness down";
           format-icons = [
             "󰁺"
             "󰁻"
@@ -638,7 +699,7 @@ in
     };
 
     style = ''
-      @import "${homeDir}/.config/current-theme/waybar.css";
+      @import "${config.home.homeDirectory}/.config/current-theme/waybar.css";
 
       * {
         border: none;
@@ -696,11 +757,6 @@ in
         border-bottom: 2px solid @urgent;
       }
 
-      #workspaces button:hover {
-        background-color: @surface-alt;
-        color: @foreground;
-      }
-
       #clock {
         color: @foreground;
         font-weight: 600;
@@ -720,9 +776,9 @@ in
       #cpu,
       #memory,
       #battery {
-        padding: 0 9px;
+        padding: 0 8px;
+        margin: 0 1px;
         color: @foreground;
-        background-color: transparent;
       }
 
       #bluetooth:hover,
@@ -730,7 +786,8 @@ in
       #pulseaudio:hover,
       #cpu:hover,
       #memory:hover,
-      #battery:hover {
+      #battery:hover,
+      #clock:hover {
         background-color: @surface;
         color: @accent;
       }
@@ -747,10 +804,14 @@ in
         color: @green;
       }
 
+      #cpu.warning,
+      #memory.warning,
       #battery.warning:not(.charging) {
         color: @yellow;
       }
 
+      #cpu.critical,
+      #memory.critical,
       #battery.critical:not(.charging) {
         color: @urgent;
       }

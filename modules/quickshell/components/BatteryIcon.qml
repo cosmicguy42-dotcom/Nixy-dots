@@ -1,7 +1,7 @@
 import QtQuick
 import ".."
 
-// Upstream Omarchy Battery icon (󰁺..󰁹 / charging 󰢜..󰂅 / plugged ; warning/critical colors)
+// Upstream Omarchy Battery indicator (<glyph> NN%; warning <=20% yellow, critical <=10% urgent)
 BarIconButton {
     id: root
 
@@ -19,7 +19,6 @@ BarIconButton {
     text: {
         const chargingIcons = ["󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"];
         const defaultIcons = ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"];
-        const idx = Math.max(0, Math.min(9, Math.floor(Services.batteryPercent / 10) - (Services.batteryPercent === 100 ? 1 : 0)));
 
         if (Services.batteryCharging) {
             return chargingIcons[Math.max(0, Math.min(9, Math.floor(Services.batteryPercent / 10)))];
@@ -29,6 +28,8 @@ BarIconButton {
         }
         return defaultIcons[Math.max(0, Math.min(9, Math.floor(Services.batteryPercent / 10)))];
     }
+
+    labelText: Services.batteryPercent + "%"
 
     tooltipText: {
         let stateStr = Services.batteryStatus + ": " + Services.batteryPercent + "%";

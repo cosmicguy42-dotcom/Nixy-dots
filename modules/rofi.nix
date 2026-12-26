@@ -1,9 +1,8 @@
 # ==============================================================================
 # Module: modules/rofi.nix
-# Compact 0px Wayland Rofi (`300px` Control Hub, `340px` App Launcher), nested
-# `omarchy-menu` (`Apps / Style / Capture / Setup / System` + flat fuzzy actions),
-# `omarchy-emoji`, `omarchy-clipboard`, `omarchy-keybinds`, `omarchy-screenshot`,
-# and `omarchy-screenrecord`. Zero hardcoded user paths.
+# Compact 0px Wayland Rofi (`300px × 6 lines` Control Hub, `340px` App Launcher),
+# plus the complete 25-script Omarchy OSD, Toggle, Capture, Power, Scale, WebApp,
+# and NixOS system control suite. Zero hardcoded user paths.
 # ==============================================================================
 
 {
@@ -14,382 +13,79 @@
 }:
 
 let
-  omarchyScreenshotPkg = pkgs.writeShellApplication {
-    name = "omarchy-screenshot";
-    runtimeInputs = with pkgs; [
-      coreutils
-      grim
-      slurp
-      satty
-      wl-clipboard
-      libnotify
-    ];
-    text = ''
-      SAVE_DIR="$HOME/Pictures/Screenshots"
-      mkdir -p "$SAVE_DIR"
-      ts="$(date +%Y%m%d-%H%M%S)"
-      mode="''${1:-region}"
+  commonOmarchyInputs = with pkgs; [
+    coreutils
+    findutils
+    gnugrep
+    gnused
+    gawk
+    jq
+    file
+    procps
+    util-linux
+    systemd
+    curl
+    rofi
+    rofimoji
+    quickshell
+    kitty
+    dunst
+    libnotify
+    wl-clipboard
+    cliphist
+    grim
+    slurp
+    satty
+    wf-recorder
+    hyprpicker
+    hyprlock
+    hyprsunset
+    brightnessctl
+    pamixer
+    pulseaudio
+    tesseract
+    zbar
+    qrencode
+    fastfetch
+    wlr-randr
+  ];
 
-      case "$mode" in
-        region)
-          geom="$(slurp 2>/dev/null)" || exit 0
-          [ -n "$geom" ] || exit 0
-          out="$SAVE_DIR/satty-$ts.png"
-          grim -g "$geom" - | satty \
-            --filename - \
-            --output-filename "$out" \
-            --early-exit \
-            --copy-command "wl-copy"
-          ;;
-        full|fullscreen)
-          out="$SAVE_DIR/screenshot-$ts.png"
-          grim "$out"
-          wl-copy < "$out"
-          notify-send -u low -t 2500 -i "$out" "Screenshot Saved" "$out (copied to clipboard)" >/dev/null 2>&1 || true
-          ;;
-        *)
-          echo "Usage: omarchy-screenshot [region|full]" >&2
-          exit 1
-          ;;
-      esac
-    '';
-  };
+  omarchyScriptNames = [
+    "omarchy-osd"
+    "omarchy-audio-volume"
+    "omarchy-audio-switch"
+    "omarchy-brightness"
+    "omarchy-toggle-idle"
+    "omarchy-toggle-nightlight"
+    "omarchy-toggle-dnd"
+    "omarchy-toggle-gaps"
+    "omarchy-window-pop"
+    "omarchy-powerprofile"
+    "omarchy-monitor-scale"
+    "omarchy-screenshot"
+    "omarchy-screenrecord"
+    "omarchy-ocr"
+    "omarchy-qr"
+    "omarchy-clipboard"
+    "omarchy-emoji"
+    "omarchy-keybinds"
+    "omarchy-launch-or-focus"
+    "omarchy-cmd-terminal-cwd"
+    "omarchy-webapp"
+    "omarchy-nixos"
+    "omarchy-about"
+    "omarchy-lock"
+    "omarchy-menu"
+  ];
 
-  omarchyScreenrecordPkg = pkgs.writeShellApplication {
-    name = "omarchy-screenrecord";
-    runtimeInputs = with pkgs; [
-      coreutils
-      procps
-      slurp
-      wf-recorder
-      wl-clipboard
-      libnotify
-    ];
-    text = ''
-      REC_DIR="$HOME/Videos/Recordings"
-      STATE_FILE="''${XDG_RUNTIME_DIR:-/tmp}/omarchy-recording-path"
-      mkdir -p "$REC_DIR"
-
-      if pgrep -u "$(id -u)" -x wf-recorder >/dev/null 2>&1; then
-        pkill -INT -u "$(id -u)" -x wf-recorder || true
-        sleep 0.3
-        pkill -RTMIN+8 -u "$(id -u)" -x '\.?waybar(-wrapped)?' 2>/dev/null || true
-        saved=""
-        [ -f "$STATE_FILE" ] && saved="$(cat "$STATE_FILE")"
-        rm -f "$STATE_FILE"
-        if [ -n "$saved" ] && [ -f "$saved" ]; then
-          printf '%s' "$saved" | wl-copy || true
-          notify-send -u normal -t 3500 "Screen Recording Saved" "$saved" >/dev/null 2>&1 || true
-        else
-          notify-send -u low -t 2500 "Screen Recording" "Stopped recording" >/dev/null 2>&1 || true
-        fi
-        exit 0
-      fi
-
-      geom="$(slurp 2>/dev/null)" || exit 0
-      [ -n "$geom" ] || exit 0
-
-      out="$REC_DIR/recording-$(date +%Y%m%d-%H%M%S).mp4"
-      printf '%s\n' "$out" > "$STATE_FILE"
-      nohup wf-recorder -g "$geom" -f "$out" >/dev/null 2>&1 &
-      sleep 0.2
-      pkill -RTMIN+8 -u "$(id -u)" -x '\.?waybar(-wrapped)?' 2>/dev/null || true
-      notify-send -u low -t 2200 "Screen Recording Started" "Press Alt+Print again to stop" >/dev/null 2>&1 || true
-    '';
-  };
-
-  omarchyEmojiPkg = pkgs.writeShellApplication {
-    name = "omarchy-emoji";
-    runtimeInputs = with pkgs; [
-      procps
-      rofi
-      rofimoji
-      wl-clipboard
-    ];
-    text = ''
-      if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
-        pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' || true
-        exit 0
-      fi
-
-      theme_args=""
-      if [ -f "$HOME/.config/rofi/omarchy-wide.rasi" ]; then
-        theme_args="-theme $HOME/.config/rofi/omarchy-wide.rasi"
-      fi
-
-      exec rofimoji \
-        --action copy \
-        --clipboarder wl-copy \
-        --selector rofi \
-        --selector-args "$theme_args -i"
-    '';
-  };
-
-  omarchyClipboardPkg = pkgs.writeShellApplication {
-    name = "omarchy-clipboard";
-    runtimeInputs = with pkgs; [
-      coreutils
-      procps
-      rofi
-      cliphist
-      wl-clipboard
-      libnotify
-    ];
-    text = ''
-      if [ "''${1:-}" = "--wipe" ]; then
-        cliphist wipe
-        notify-send -u low -t 2000 "Clipboard" "Cleared clipboard history" >/dev/null 2>&1 || true
-        exit 0
-      fi
-
-      if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
-        pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' || true
-        exit 0
-      fi
-
-      rasi_args=()
-      if [ -f "$HOME/.config/rofi/omarchy-wide.rasi" ]; then
-        rasi_args=(-theme "$HOME/.config/rofi/omarchy-wide.rasi")
-      fi
-
-      selection="$(cliphist list | rofi -dmenu -i -p "󰅌 Clipboard" "''${rasi_args[@]}")" || exit 0
-      [ -n "$selection" ] || exit 0
-      printf '%s' "$selection" | cliphist decode | wl-copy
-    '';
-  };
-
-  omarchyKeybindsPkg = pkgs.writeShellApplication {
-    name = "omarchy-keybinds";
-    runtimeInputs = with pkgs; [
-      coreutils
-      gnugrep
-      gnused
-      gawk
-      procps
-      rofi
-    ];
-    text = ''
-      if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
-        pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' || true
-        exit 0
-      fi
-
-      rasi_args=()
-      if [ -f "$HOME/.config/rofi/omarchy-hub.rasi" ]; then
-        rasi_args=(-theme "$HOME/.config/rofi/omarchy-hub.rasi")
-      elif [ -f "$HOME/.config/rofi/omarchy-menu.rasi" ]; then
-        rasi_args=(-theme "$HOME/.config/rofi/omarchy-menu.rasi")
-      fi
-      rasi_args+=(-theme-str 'window { width: 460px; } listview { lines: 10; }')
-
-      build_cheatsheet() {
-        cat <<'EOF'
-      Super + Return         │ Terminal (Kitty)
-      Super + Space          │ Control Menu
-      Super + R              │ App Launcher (drun)
-      Super + Ctrl + Space   │ Cycle Wallpaper
-      Super + Shift + W      │ Filmstrip Wallpapers
-      Super + Shift + T      │ Theme Switcher
-      Super + Ctrl + E       │ Emoji Picker
-      Super + Ctrl + V       │ Clipboard History
-      Ctrl + Alt + K         │ Keybinds Cheatsheet
-      Super + W / Super + Q  │ Close Window
-      Super + F              │ Toggle Floating
-      Super + Shift + F      │ Toggle Fullscreen
-      Super + E              │ File Manager (PCManFM-Qt)
-      Super + Y              │ Terminal Files (Yazi)
-      Super + B              │ Web Browser (LibreWolf)
-      Super + N              │ Neovim (LazyVim)
-      Super + T              │ Activity Monitor (btop)
-      Super + L              │ Lock Screen
-      Super + 1..9, 0        │ Workspace 1..10
-      Super + Shift + 1..9,0 │ Move to Workspace 1..10
-      Super + Arrows         │ Focus Window
-      Super + Shift + Arrows │ Move Window
-      Super + S / Shift + S  │ Scratchpad Toggle / Send
-      Super + LMB / RMB      │ Move / Resize Window
-      Print / Shift + Print  │ Region / Full Screenshot
-      Alt + Print            │ Toggle Screen Record
-      Alt + Shift            │ Switch Layout (US/FR)
-      EOF
-
-        if [ -f "$HOME/.config/mango/config.conf" ] && pgrep -u "$(id -u)" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then
-          printf '\n── Active MangoWC Binds ──\n'
-          grep -E '^bind[a-z]*=' "$HOME/.config/mango/config.conf" \
-            | sed 's/^bind[a-z]*=//' \
-            | awk -F',' '{ printf "%-22s │ %s %s\n", $1 "+" $2, $3, $4 }' || true
-        fi
-      }
-
-      build_cheatsheet | rofi -dmenu -i -no-custom -p "󰌌 Keybinds" "''${rasi_args[@]}" >/dev/null || true
-    '';
-  };
-
-  omarchyMenuPkg = pkgs.writeShellApplication {
-    name = "omarchy-menu";
-    runtimeInputs = with pkgs; [
-      coreutils
-      procps
-      rofi
-      kitty
-      hyprpicker
-      hyprlock
-      systemd
-      omarchyScreenshotPkg
-      omarchyScreenrecordPkg
-      omarchyEmojiPkg
-      omarchyClipboardPkg
-      omarchyKeybindsPkg
-    ];
-    text = ''
-      RASI="$HOME/.config/rofi/omarchy-hub.rasi"
-      [ -f "$RASI" ] || RASI="$HOME/.config/rofi/omarchy-menu.rasi"
-      ROFI_ARGS=(-dmenu -i -no-custom)
-      [ -f "$RASI" ] && ROFI_ARGS+=(-theme "$RASI")
-
-      DOTFILES_DIR="$HOME/.dotfiles"
-      [ -d "$DOTFILES_DIR" ] || DOTFILES_DIR="$HOME/nixy_dots"
-
-      prompt_menu() {
-        local title="$1"
-        shift
-        printf '%s\n' "$@" | rofi "''${ROFI_ARGS[@]}" -p "$title"
-      }
-
-      style_menu() {
-        local choice
-        choice="$(prompt_menu "󰔎 Style" \
-          "󰔎  Theme" \
-          "󰸉  Background" \
-          "󰒝  Next Wallpaper" \
-          "󰏘  Dynamic Theme" \
-          "󱠂  Auto-Theme" \
-          "󰍜  Switch Bar" \
-          "󰁍  Back")" || exit 0
-        case "$choice" in
-          *"  Theme"*) exec set-theme --menu ;;
-          *"Background"*) exec omarchy-wallpaper menu ;;
-          *"Next Wallpaper"*) exec cycle-wallpaper --next ;;
-          *"Dynamic Theme"*) exec omarchy-matugen ;;
-          *"Auto-Theme"*) exec omarchy-matugen --toggle-auto ;;
-          *"Switch Bar"*) exec omarchy-bar-toggle toggle ;;
-          *"Back"*) main_menu ;;
-        esac
-      }
-
-      capture_menu() {
-        local choice
-        choice="$(prompt_menu "󰄀 Capture" \
-          "󰆞  Region Screenshot" \
-          "󰹑  Full Screenshot" \
-          "󰻂  Screen Record" \
-          "󰈊  Color Picker" \
-          "󰁍  Back")" || exit 0
-        case "$choice" in
-          *"Region Screenshot"*) exec omarchy-screenshot region ;;
-          *"Full Screenshot"*) exec omarchy-screenshot full ;;
-          *"Screen Record"*) exec omarchy-screenrecord ;;
-          *"Color Picker"*) exec hyprpicker -a ;;
-          *"Back"*) main_menu ;;
-        esac
-      }
-
-      setup_menu() {
-        local choice
-        choice="$(prompt_menu "󰒓 Setup" \
-          "  NixOS Flake" \
-          "  Neovim Config" \
-          "  Hyprland Config" \
-          "󰖲  MangoWC Config" \
-          "󰍜  Quickshell Bar" \
-          "󰁍  Back")" || exit 0
-        case "$choice" in
-          *"NixOS Flake"*) exec kitty -e nvim "$DOTFILES_DIR/flake.nix" ;;
-          *"Neovim"*) exec kitty -e nvim "$HOME/.config/nvim/init.lua" ;;
-          *"Hyprland"*) exec kitty -e nvim "$DOTFILES_DIR/modules/hyprland.nix" ;;
-          *"MangoWC"*) exec kitty -e nvim "$HOME/.config/mango/config.conf" ;;
-          *"Quickshell"*) exec kitty -e nvim "$HOME/.config/quickshell/shell.qml" ;;
-          *"Back"*) main_menu ;;
-        esac
-      }
-
-      system_menu() {
-        local choice
-        choice="$(prompt_menu "󰐥 System" \
-          "󰌾  Lock" \
-          "󰤄  Suspend" \
-          "󰜉  Reboot" \
-          "󰐥  Shutdown" \
-          "󰁍  Back")" || exit 0
-        case "$choice" in
-          *"Lock"*) exec hyprlock ;;
-          *"Suspend"*) exec systemctl suspend ;;
-          *"Reboot"*) exec systemctl reboot ;;
-          *"Shutdown"*) exec systemctl poweroff ;;
-          *"Back"*) main_menu ;;
-        esac
-      }
-
-      main_menu() {
-        local choice
-        choice="$(prompt_menu " NixOS" \
-          "󰀻  Apps  ▸" \
-          "󰔎  Style  ▸" \
-          "󰄀  Capture  ▸" \
-          "󰒓  Setup  ▸" \
-          "󰐥  System  ▸" \
-          "󰔎  Theme" \
-          "󰏘  Dynamic Theme" \
-          "󰸉  Background" \
-          "󰒝  Next Wallpaper" \
-          "󰍜  Switch Bar" \
-          "󰆞  Screenshot" \
-          "󰻂  Screen Record" \
-          "󰈊  Color Picker" \
-          "󰞅  Emoji" \
-          "󰅌  Clipboard" \
-          "󰌌  Keybinds" \
-          "  Neovim Config" \
-          "  NixOS Flake" \
-          "󰌾  Lock" \
-          "󰤄  Suspend" \
-          "󰜉  Reboot" \
-          "󰐥  Shutdown")" || exit 0
-
-        case "$choice" in
-          *"Apps  ▸"*) exec rofi -show drun ;;
-          *"Style  ▸"*) style_menu ;;
-          *"Capture  ▸"*) capture_menu ;;
-          *"Setup  ▸"*) setup_menu ;;
-          *"System  ▸"*) system_menu ;;
-          *"  Theme") exec set-theme --menu ;;
-          *"Dynamic Theme"*) exec set-theme dynamic ;;
-          *"  Background") exec omarchy-wallpaper menu ;;
-          *"Next Wallpaper"*) exec cycle-wallpaper --next ;;
-          *"Switch Bar"*) exec omarchy-bar-toggle toggle ;;
-          *"Screenshot"*) exec omarchy-screenshot region ;;
-          *"Screen Record"*) exec omarchy-screenrecord ;;
-          *"Color Picker"*) exec hyprpicker -a ;;
-          *"Emoji"*) exec omarchy-emoji ;;
-          *"Clipboard"*) exec omarchy-clipboard ;;
-          *"Keybinds"*) exec omarchy-keybinds ;;
-          *"Neovim Config"*) exec kitty -e nvim "$HOME/.config/nvim/init.lua" ;;
-          *"NixOS Flake"*) exec kitty -e nvim "$DOTFILES_DIR/flake.nix" ;;
-          *"  Lock") exec hyprlock ;;
-          *"Suspend"*) exec systemctl suspend ;;
-          *"Reboot"*) exec systemctl reboot ;;
-          *"Shutdown"*) exec systemctl poweroff ;;
-        esac
-      }
-
-      if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
-        pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' || true
-        exit 0
-      fi
-
-      main_menu
-    '';
-  };
+  omarchyScriptPkgs = map (
+    name:
+    pkgs.writeShellApplication {
+      inherit name;
+      runtimeInputs = commonOmarchyInputs;
+      text = builtins.readFile (./rofi + "/${name}.sh");
+    }
+  ) omarchyScriptNames;
 in
 {
   programs.rofi = {
@@ -397,15 +93,7 @@ in
     package = pkgs.rofi;
   };
 
-  home.packages = [
-    pkgs.rofimoji
-    omarchyMenuPkg
-    omarchyEmojiPkg
-    omarchyKeybindsPkg
-    omarchyClipboardPkg
-    omarchyScreenshotPkg
-    omarchyScreenrecordPkg
-  ];
+  home.packages = [ pkgs.rofimoji ] ++ omarchyScriptPkgs;
 
   xdg.configFile = {
     "rofi/config.rasi".text = ''
@@ -823,7 +511,7 @@ in
         SHUTDOWN="󰐥  Shutdown"
         chosen="$(printf '%s\n' "$LOCK" "$LOGOUT" "$SUSPEND" "$REBOOT" "$SHUTDOWN" | rofi -dmenu -i -theme "$HOME/.config/rofi/power-theme.rasi" -p " Session")" || exit 0
         case "$chosen" in
-          "$LOCK") hyprlock ;;
+          "$LOCK") omarchy-lock ;;
           "$LOGOUT")
             if pgrep -u "$(id -u)" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then
               mmsg dispatch quit

@@ -1,7 +1,7 @@
 import QtQuick
 import ".."
 
-// Upstream Omarchy Audio icon ( /  /  / muted ; scroll ±5%, click -> pavucontrol, right-click mute)
+// Upstream Omarchy Audio icon ( /  /  / muted ; scroll ±1%, click -> pavucontrol, right-click mute)
 BarIconButton {
     id: root
 
@@ -21,6 +21,6 @@ BarIconButton {
     onRightClicked: Services.toggleMute()
     onMiddleClicked: Services.toggleMute()
     onScrolled: function(deltaY) {
-        Services.adjustVolume(deltaY > 0 ? 5 : -5);
+        Services.adjustVolume(deltaY > 0 ? 1 : -1);
     }
 }

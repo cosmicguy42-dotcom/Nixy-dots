@@ -29,7 +29,7 @@ Item {
             width: gridMark.dotSize
             height: gridMark.dotSize
             radius: width / 2
-            color: Theme.fg
+            color: tsMouse.containsMouse ? Theme.accent : Theme.fg
         }
 
         Dot { x: 0;            y: 0;            opacity: 0.28 }
@@ -63,7 +63,7 @@ Item {
                 Services.copyTailscaleIp();
             } else {
                 Quickshell.execDetached([
-                    "kitty", "--", "sh", "-c",
+                    "kitty", "--class", "floating-tui", "-e", "sh", "-c",
                     "tailscale status; echo ''; read -n 1 -s -r -p 'Press any key to close...'"
                 ]);
             }

@@ -1,3 +1,4 @@
+export PATH="$HOME/.local/bin:$PATH"
 # ==============================================================================
 # cycle-wallpaper — Fast Wallpaper Cycler
 # Scans ~/.config/themes/<theme>/backgrounds/, ~/Pictures/Wallpapers/, and
@@ -5,7 +6,6 @@
 # applies via `swww img <path> --transition-type fade --transition-duration 0.4`,
 # and triggers dynamic matugen sync when enabled.
 # ==============================================================================
-export PATH="$HOME/.local/bin:$PATH"
 
 CACHE_FILE="$HOME/.cache/current-wallpaper"
 OMARCHY_DIR="${OMARCHY_CONFIG_DIR:-$HOME/.config/omarchy}"

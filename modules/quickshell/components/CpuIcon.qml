@@ -1,15 +1,19 @@
 import QtQuick
 import ".."
 
-// Upstream Omarchy CPU icon (󰍛 icon-only; tooltip shows CPU & RAM %; click -> kitty -- btop)
+// CPU usage indicator (󰍛 NN%; tooltip shows load avg & cores; click -> floating-btop)
 BarIconButton {
     id: root
 
     text: "󰍛"
-    iconColor: (Services.cpuPercent >= 90 || Services.ramPercent >= 90) ? Theme.urgent : Theme.fg
+    labelText: Services.cpuPercent + "%"
+    iconColor: Services.cpuPercent >= 90
+        ? Theme.urgent
+        : (Services.cpuPercent >= 75 ? Theme.yellow : Theme.fg)
 
-    tooltipText: "CPU: " + Services.cpuPercent + "%\nRAM: "
-        + Services.ramUsedGiB + " / " + Services.ramTotalGiB + " GiB (" + Services.ramPercent + "%)"
+    tooltipText: "CPU: " + Services.cpuPercent + "% (" + Services.cpuCores + (Services.cpuCores === 1 ? " core" : " cores") + ")\n"
+        + "Load avg: " + Services.cpuLoadAvg + "\n"
+        + "Click: System monitor (btop)"
 
     onLeftClicked: Services.openSystemMonitor()
     onRightClicked: Services.openSystemMonitor()

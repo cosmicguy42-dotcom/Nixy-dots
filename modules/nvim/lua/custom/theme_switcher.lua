@@ -11,6 +11,7 @@ local M = {}
 
 local uv = vim.uv or vim.loop
 local HOME = (uv.os_homedir and uv.os_homedir()) or vim.env.HOME or vim.fn.expand("~")
+local omarchy_palettes = require("custom.omarchy_palettes")
 
 M.saved_theme_path = vim.fn.stdpath("config") .. "/lua/config/saved_theme.lua"
 M.theme_json_path = vim.fn.stdpath("config") .. "/theme-state.json"
@@ -37,7 +38,7 @@ M.state = {
 M._watchers = {} ---@type table<string, { handle: userdata, real: string? }>
 M._debounce_timer = nil
 
----Curated NixOS, Dynamic Matugen & NvChad-favorite colorschemes
+---Curated NixOS, Dynamic Matugen, all 25 Official Omarchy Themes & NvChad-favorite colorschemes
 ---@type CustomThemeEntry[]
 M.themes = {
   -- Dynamic Matugen Wallpaper Theme
@@ -77,6 +78,30 @@ M.themes = {
   { id = "nord", name = "nord", colorscheme = "nord", label = "Nord", background = "dark", icon = "", family = "Nord" },
   { id = "nordic", name = "nordic", colorscheme = "nordic", label = "Nordic", background = "dark", icon = "", family = "Nord" },
 
+  -- Classic Omarchy Plugin Specials: Oxocarbon (Matte Black), Bamboo (Osaka Jade), Monokai Pro Ristretto, Flexoki
+  { id = "oxocarbon", name = "oxocarbon", colorscheme = "oxocarbon", label = "Oxocarbon (Matte Black)", background = "dark", icon = "", family = "Omarchy" },
+  { id = "bamboo", name = "bamboo", colorscheme = "bamboo", label = "Bamboo (Osaka Jade)", background = "dark", icon = "", family = "Omarchy" },
+  { id = "bamboo-light", name = "bamboo-light", colorscheme = "bamboo-light", label = "Bamboo Light", background = "light", icon = "", family = "Omarchy" },
+  { id = "monokai-pro-ristretto", name = "monokai-pro-ristretto", colorscheme = "monokai-pro-ristretto", label = "Monokai Pro Ristretto", background = "dark", icon = "", family = "Omarchy" },
+  { id = "monokai-pro", name = "monokai-pro", colorscheme = "monokai-pro", label = "Monokai Pro", background = "dark", icon = "", family = "Omarchy" },
+  { id = "flexoki-dark", name = "flexoki-dark", colorscheme = "flexoki-dark", label = "Flexoki Dark", background = "dark", icon = "", family = "Flexoki" },
+  { id = "flexoki-light", name = "flexoki-light", colorscheme = "flexoki-light", label = "Flexoki Light", background = "light", icon = "", family = "Flexoki" },
+
+  -- Official Upstream Omarchy 24-Key Palette Collection (13 themes)
+  { id = "afterglow", name = "afterglow", colorscheme = "afterglow", label = "Afterglow", background = "dark", icon = "", family = "Omarchy" },
+  { id = "anduril-bluechip", name = "anduril-bluechip", colorscheme = "anduril-bluechip", label = "Anduril Bluechip", background = "dark", icon = "", family = "Omarchy" },
+  { id = "ethereal", name = "ethereal", colorscheme = "ethereal", label = "Ethereal", background = "dark", icon = "", family = "Omarchy" },
+  { id = "hackerman", name = "hackerman", colorscheme = "hackerman", label = "Hackerman", background = "dark", icon = "", family = "Omarchy" },
+  { id = "jade-horse", name = "jade-horse", colorscheme = "jade-horse", label = "Jade Horse", background = "dark", icon = "", family = "Omarchy" },
+  { id = "last-horizon", name = "last-horizon", colorscheme = "last-horizon", label = "Last Horizon", background = "dark", icon = "", family = "Omarchy" },
+  { id = "lumon", name = "lumon", colorscheme = "lumon", label = "Lumon", background = "dark", icon = "", family = "Omarchy" },
+  { id = "lupine", name = "lupine", colorscheme = "lupine", label = "Lupine", background = "light", icon = "", family = "Omarchy" },
+  { id = "miasma", name = "miasma", colorscheme = "miasma", label = "Miasma", background = "dark", icon = "", family = "Omarchy" },
+  { id = "solitude", name = "solitude", colorscheme = "solitude", label = "Solitude", background = "dark", icon = "", family = "Omarchy" },
+  { id = "starship", name = "starship", colorscheme = "starship", label = "Starship", background = "dark", icon = "", family = "Omarchy" },
+  { id = "vantablack", name = "vantablack", colorscheme = "vantablack", label = "Vantablack", background = "dark", icon = "", family = "Omarchy" },
+  { id = "white", name = "white", colorscheme = "white", label = "White", background = "light", icon = "", family = "Omarchy" },
+
   -- Nightfox family
   { id = "carbonfox", name = "carbonfox", colorscheme = "carbonfox", label = "Carbonfox", background = "dark", icon = "", family = "Nightfox" },
   { id = "nightfox", name = "nightfox", colorscheme = "nightfox", label = "Nightfox", background = "dark", icon = "", family = "Nightfox" },
@@ -89,21 +114,15 @@ M.themes = {
   { id = "onedark_vivid", name = "onedark_vivid", colorscheme = "onedark_vivid", label = "OneDark Vivid", background = "dark", icon = "", family = "OneDark" },
   { id = "onedark_dark", name = "onedark_dark", colorscheme = "onedark_dark", label = "OneDark Deep", background = "dark", icon = "", family = "OneDark" },
   { id = "onelight", name = "onelight", colorscheme = "onelight", label = "OneLight", background = "light", icon = "", family = "OneDark" },
-
-  -- Curated Specials: Oxocarbon (Matte Black), Bamboo (Osaka Jade), Monokai Pro Ristretto, Flexoki
-  { id = "oxocarbon", name = "oxocarbon", colorscheme = "oxocarbon", label = "Oxocarbon (Matte Black)", background = "dark", icon = "", family = "Curated" },
-  { id = "bamboo", name = "bamboo", colorscheme = "bamboo", label = "Bamboo (Osaka Jade)", background = "dark", icon = "", family = "Curated" },
-  { id = "bamboo-light", name = "bamboo-light", colorscheme = "bamboo-light", label = "Bamboo Light", background = "light", icon = "", family = "Curated" },
-  { id = "monokai-pro-ristretto", name = "monokai-pro-ristretto", colorscheme = "monokai-pro-ristretto", label = "Monokai Pro Ristretto", background = "dark", icon = "", family = "Curated" },
-  { id = "monokai-pro", name = "monokai-pro", colorscheme = "monokai-pro", label = "Monokai Pro", background = "dark", icon = "", family = "Curated" },
-  { id = "flexoki-dark", name = "flexoki-dark", colorscheme = "flexoki-dark", label = "Flexoki Dark", background = "dark", icon = "", family = "Flexoki" },
-  { id = "flexoki-light", name = "flexoki-light", colorscheme = "flexoki-light", label = "Flexoki Light", background = "light", icon = "", family = "Flexoki" },
 }
 
----Slug -> { colorscheme, background } fallback lookup table
+---All 25 official Omarchy slugs + aliases -> { colorscheme, background } lookup table
 M.slug_to_theme = {
+  -- Dynamic
   ["matugen"] = { colorscheme = "matugen", background = "dark" },
   ["dynamic"] = { colorscheme = "matugen", background = "dark" },
+
+  -- 12 Classic Omarchy Themes (backed by dedicated plugins)
   ["tokyo-night"] = { colorscheme = "tokyonight-night", background = "dark" },
   ["tokyonight"] = { colorscheme = "tokyonight-night", background = "dark" },
   ["tokyonight-storm"] = { colorscheme = "tokyonight-storm", background = "dark" },
@@ -138,6 +157,23 @@ M.slug_to_theme = {
   ["flexoki-light"] = { colorscheme = "flexoki-light", background = "light" },
   ["flexoki-dark"] = { colorscheme = "flexoki-dark", background = "dark" },
   ["flexoki"] = { colorscheme = "flexoki-dark", background = "dark" },
+
+  -- 13 Official Upstream Omarchy 24-Key Palette Themes
+  ["afterglow"] = { colorscheme = "afterglow", background = "dark" },
+  ["anduril-bluechip"] = { colorscheme = "anduril-bluechip", background = "dark" },
+  ["ethereal"] = { colorscheme = "ethereal", background = "dark" },
+  ["hackerman"] = { colorscheme = "hackerman", background = "dark" },
+  ["jade-horse"] = { colorscheme = "jade-horse", background = "dark" },
+  ["last-horizon"] = { colorscheme = "last-horizon", background = "dark" },
+  ["lumon"] = { colorscheme = "lumon", background = "dark" },
+  ["lupine"] = { colorscheme = "lupine", background = "light" },
+  ["miasma"] = { colorscheme = "miasma", background = "dark" },
+  ["solitude"] = { colorscheme = "solitude", background = "dark" },
+  ["starship"] = { colorscheme = "starship", background = "dark" },
+  ["vantablack"] = { colorscheme = "vantablack", background = "dark" },
+  ["white"] = { colorscheme = "white", background = "light" },
+
+  -- Extra aliases
   ["onedark"] = { colorscheme = "onedark", background = "dark" },
   ["nightfox"] = { colorscheme = "nightfox", background = "dark" },
   ["carbonfox"] = { colorscheme = "carbonfox", background = "dark" },
@@ -323,7 +359,7 @@ function M.save_state(data)
 end
 
 -- ---------------------------------------------------------------------------
--- Dynamic Matugen & System Theme Sync + Live File Watchers (vim.uv.new_fs_event)
+-- 25-Theme Omarchy & Dynamic Matugen Sync + Live Watchers (vim.uv.new_fs_event)
 -- ---------------------------------------------------------------------------
 
 function M.get_watched_color_paths()
@@ -347,7 +383,6 @@ function M.set_omarchy_path(colors_json_path)
     vim.g.matugen_colors_path = nil
     M.omarchy_colors_path = M.default_color_paths[1]
   else
-    -- If set back to any of the standard home paths, restore full multi-path watching
     local is_default = false
     for _, p in ipairs(M.default_color_paths) do
       if p == colors_json_path then
@@ -399,10 +434,18 @@ local function mtime_ns(stat)
   return (stat.mtime.sec or 0) * 1e9 + (stat.mtime.nsec or 0)
 end
 
+local DYNAMIC_SCHEME_NAMES = {
+  matugen = true,
+  dynamic = true,
+  omarchy = true,
+  aether = true,
+}
+
 ---Reads and resolves the newest `colors.json` across `~/.config/quickshell/colors.json`,
 ---`~/.cache/theme/colors.json`, and `~/.config/omarchy/current/colors.json`.
----Automatically selects dynamic `matugen` colorscheme when a matugen palette is written,
----or the matching curated colorscheme when a named theme is active.
+---Renders exact 24-key dark/light palettes via `colors/matugen.lua` (or `colors/<slug>.lua`)
+---for all 13 palette-driven Omarchy themes, dynamic `matugen` wallpapers, and any custom
+---theme whose `neovim_colorscheme` is `"matugen"`/`"omarchy"`/`"aether"` or not installed.
 ---@param custom_path? string
 ---@return { colorscheme: string, background: "dark"|"light", slug: string, display_name: string, fallback: boolean, palette_sig: string, source_path?: string }
 function M.read_omarchy_colors(custom_path)
@@ -439,25 +482,41 @@ function M.read_omarchy_colors(custom_path)
     local candidate = type(data.neovim_colorscheme) == "string" and vim.trim(data.neovim_colorscheme) or nil
     local slug = type(data.name) == "string" and vim.trim(data.name) or nil
     local has_hex_palette = is_hex(data.bg) and is_hex(data.fg)
+    local lookup = slug and M.slug_to_theme[slug] or nil
+    local bg = detect_bg_variant(data.bg, data.variant or (lookup and lookup.background))
 
-    local is_dynamic = data.dynamic == true
+    local is_palette_slug = slug ~= nil and omarchy_palettes.builtin[slug] ~= nil
+    local is_dynamic_scheme = (candidate ~= nil and DYNAMIC_SCHEME_NAMES[candidate] == true)
+    local is_uninstalled_custom = has_hex_palette
+      and (candidate ~= nil and candidate ~= "" and not is_dynamic_scheme and not colorscheme_exists(candidate))
+      and not lookup
+    local is_pure_matugen = data.dynamic == true
       or data.mode == "matugen"
       or data.source == "matugen"
       or slug == "matugen"
       or slug == "dynamic"
       or slug == "wallpaper"
-      or candidate == "matugen"
-      or candidate == "dynamic"
-      or (has_hex_palette and (not candidate or candidate == "") and (not slug or not M.slug_to_theme[slug]))
-
-    local lookup = slug and M.slug_to_theme[slug] or nil
-    local bg = detect_bg_variant(data.bg, data.variant or (lookup and lookup.background))
+      or (has_hex_palette and (not candidate or candidate == "") and not lookup)
 
     local resolved_cs
-    if is_dynamic then
+    if is_palette_slug then
+      -- Official 24-key Omarchy theme (e.g. ethereal, hackerman, lupine, white):
+      -- point matugen_colors_path at best_path so exact 24-key palette from colors.json renders!
+      vim.g.matugen_colors_path = best_path
+      resolved_cs = slug
+    elseif is_pure_matugen or is_uninstalled_custom or (is_dynamic_scheme and has_hex_palette and not lookup) then
+      -- Dynamic matugen wallpaper or custom 24-key theme without separate plugin: render via colors/matugen.lua!
+      vim.g.matugen_colors_path = best_path
       resolved_cs = "matugen"
       slug = slug or "matugen"
-      vim.g.matugen_colors_path = best_path
+    elseif is_dynamic_scheme and lookup then
+      -- Slug is in slug_to_theme (e.g. classic theme with neovim_colorscheme="omarchy"/"matugen")
+      resolved_cs = lookup.colorscheme
+      if omarchy_palettes.builtin[resolved_cs] or resolved_cs == "matugen" then
+        vim.g.matugen_colors_path = best_path
+      elseif not M.custom_colors_path then
+        vim.g.matugen_colors_path = nil
+      end
     else
       if not M.custom_colors_path then
         vim.g.matugen_colors_path = nil
@@ -472,6 +531,9 @@ function M.read_omarchy_colors(custom_path)
         resolved_cs = lookup.colorscheme
       elseif candidate and M.slug_to_theme[candidate] and colorscheme_exists(M.slug_to_theme[candidate].colorscheme) then
         resolved_cs = M.slug_to_theme[candidate].colorscheme
+      elseif has_hex_palette then
+        vim.g.matugen_colors_path = best_path
+        resolved_cs = "matugen"
       else
         resolved_cs = "tokyonight-night"
       end
@@ -493,8 +555,9 @@ function M.read_omarchy_colors(custom_path)
     return {
       colorscheme = resolved_cs,
       background = bg,
-      slug = slug,
-      display_name = type(data.display_name) == "string" and data.display_name or (is_dynamic and "Matugen Dynamic" or slug),
+      slug = slug or resolved_cs,
+      display_name = type(data.display_name) == "string" and data.display_name
+        or (resolved_cs == "matugen" and "Matugen Dynamic" or (slug or resolved_cs)),
       fallback = false,
       palette_sig = palette_sig,
       source_path = best_path,
@@ -581,7 +644,7 @@ function M.apply_colorscheme(colorscheme, background, opts)
     return false, tostring(err)
   end
 
-  if colorscheme ~= "matugen" and vim.o.background ~= bg then
+  if colorscheme ~= "matugen" and not omarchy_palettes.builtin[colorscheme] and vim.o.background ~= bg then
     vim.o.background = bg
   end
 
@@ -720,14 +783,12 @@ function M.ensure_watchers()
 
     if watch_directory(key_target, target_dir, colors_file_filter) then
       active_keys[key_target] = true
-      -- Also watch `omarchy` parent directory if `target_dir` is `.../current` so symlink swaps are caught
       if vim.fn.fnamemodify(target_dir, ":t") == "current" then
         if watch_directory(key_parent, parent_dir, colors_file_filter) then
           active_keys[key_parent] = true
         end
       end
     else
-      -- Target subdir (e.g. ~/.cache/theme or ~/.config/quickshell) doesn't exist yet: watch its parent to detect creation
       local child_name = vim.fn.fnamemodify(target_dir, ":t")
       if watch_directory(key_parent, parent_dir, function(fname)
         return not fname or fname == child_name

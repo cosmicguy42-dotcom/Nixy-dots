@@ -5,13 +5,18 @@ import ".."
 
 // 1:1 Omarchy-styled NixOS Status Bar:
 // - 26px flat edge-to-edge solid @background bar, zero pills, zero borders, 12px JetBrainsMono Nerd Font
-// - Left:   NixOS logo ( \uf313) + Workspaces (1..5, active 󱓻, higher , 0.5 empty opacity)
-// - Center: Indicators (when active) + Clock ("dddd HH:mm" / "dd MMMM Www yyyy")
-// - Right:  Tray Expander () · Bluetooth (/󰂲) · Network (󰤨/󰀂/󰤮) · Audio (///) · CPU (󰍛) · Battery (󰁺..󰁹/)
+// - Left:   Workspaces (1..5, active 󱓻, higher , 0.5 empty opacity)
+// - Center: Active Indicators + Clock ("dddd HH:mm" / "dd MMMM Www yyyy")
+// - Right:  Tray Expander () · Keyboard · Bluetooth · Network · Mic · Audio · CPU · RAM · Battery
 PanelWindow {
     id: barWindow
 
     property bool calendarOpen: false
+
+    visible: Services.barVisible
+    onVisibleChanged: {
+        if (!visible) barWindow.calendarOpen = false;
+    }
 
     WlrLayershell.namespace: "omarchy-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -29,8 +34,8 @@ PanelWindow {
         bottom: 0
     }
 
-    exclusionMode: ExclusionMode.Normal
-    exclusiveZone: Theme.barHeight
+    exclusionMode: Services.barVisible ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: Services.barVisible ? Theme.barHeight : 0
     implicitHeight: Theme.barHeight
     color: "transparent"
 
@@ -59,7 +64,7 @@ PanelWindow {
         }
 
         // =====================================================================
-        // LEFT: NixOS Logo + Workspaces
+        // LEFT: Workspaces
         // =====================================================================
         Row {
             id: leftModules
@@ -68,10 +73,6 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
 
-            OmarchyLogo {
-                parentBarWindow: barWindow
-            }
-
             Workspaces {
                 screenName: barWindow.monitorName
                 parentBarWindow: barWindow
@@ -79,7 +80,7 @@ PanelWindow {
         }
 
         // =====================================================================
-        // CENTER: Clock pinned to exact horizontal center + Subtle Indicators
+        // CENTER: Clock pinned to exact horizontal center + Active Indicators
         // =====================================================================
         ClockWidget {
             id: centerClock
@@ -99,7 +100,7 @@ PanelWindow {
         }
 
         // =====================================================================
-        // RIGHT: Tray Expander · Bluetooth · Network · Audio · CPU · Battery
+        // RIGHT: Tray · Keyboard · Bluetooth · Network · Mic · Audio · CPU · RAM · Battery
         // =====================================================================
         Row {
             id: rightModules
@@ -112,6 +113,10 @@ PanelWindow {
                 parentBarWindow: barWindow
             }
 
+            KeyboardLayoutIcon {
+                parentBarWindow: barWindow
+            }
+
             BluetoothIcon {
                 parentBarWindow: barWindow
             }
@@ -120,11 +125,19 @@ PanelWindow {
                 parentBarWindow: barWindow
             }
 
+            MicIcon {
+                parentBarWindow: barWindow
+            }
+
             AudioIcon {
                 parentBarWindow: barWindow
             }
 
             CpuIcon {
+                parentBarWindow: barWindow
+            }
+
+            RamIcon {
                 parentBarWindow: barWindow
             }
 

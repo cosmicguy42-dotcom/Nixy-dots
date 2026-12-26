@@ -1,6 +1,7 @@
--- LazyVim UI Polish (Compact NixOS Edition):
--- - Ultra-compact 3-line NixOS header on Snacks dashboard (<= 13 lines total, fits 24x80 with zero scrolling)
--- - Essential shortcuts ONLY (Find File, New File, Find Text, Recent Files, Config — no Theme/Quit/Restore clutter)
+-- LazyVim UI Polish (Centered NixOS Edition):
+-- - Centered (`row = nil`, `width = 60`) 6-line NixOS snowflake + NIXOS header on Snacks dashboard
+-- - Balanced spacing (`padding = 2`, `gap = 1`) with the 5 essential shortcuts ONLY
+--   (Find File, New File, Find Text, Recent Files, Config — no Theme/Quit/Restore clutter)
 -- - Both Neo-tree (<leader>e) and Snacks Explorer (<leader>fS) ready
 -- - Lualine auto-adapting statusline with NixOS (``) system-sync theme badge
 
@@ -11,16 +12,20 @@ return {
       opts = opts or {}
       opts.explorer = opts.explorer or { enabled = true }
       opts.dashboard = opts.dashboard or {}
-      opts.dashboard.width = 44
-      opts.dashboard.row = 2
+      opts.dashboard.width = 60
+      opts.dashboard.row = nil -- Dynamically center vertically in the middle of the screen
+      opts.dashboard.col = nil -- Dynamically center horizontally in the middle of the screen
       opts.dashboard.preset = opts.dashboard.preset or {}
       opts.dashboard.preset.header = table.concat({
-        "  ▟█▙ ▜█▛     N I X O S  ",
-        " ▟███▙▟███▙  ───────────── ",
-        "  ▜█▛ ▟█▙   n e o v i m   ",
+        "  ▟█▙    ▜█▛     ███╗   ██╗██╗██╗  ██╗ ██████╗ ███████╗ ",
+        " ▟███▙  ▟███▙    ████╗  ██║██║╚██╗██╔╝██╔═══██╗██╔════╝ ",
+        "▟█▛▜██▙▟██▛▜█▙   ██╔██╗ ██║██║ ╚███╔╝ ██║   ██║███████╗ ",
+        "▜█▙▟██▛▜██▙▟█▛   ██║╚██╗██║██║ ██╔██╗ ██║   ██║╚════██║ ",
+        " ▜███▛  ▜███▛    ██║ ╚████║██║██╔╝ ██╗╚██████╔╝███████║ ",
+        "  ▜█▛    ▟█▙     ╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝ ",
       }, "\n")
 
-      -- Essential, compact shortcuts ONLY (no Theme, Quit, or Restore Session entries)
+      -- Essential shortcuts ONLY (no Theme, Quit, or Restore Session entries)
       opts.dashboard.preset.keys = {
         { icon = " ", key = "f", desc = "Find File", action = ":lua Snacks.dashboard.pick('files')" },
         { icon = " ", key = "n", desc = "New File", action = ":ene | startinsert" },
@@ -35,8 +40,8 @@ return {
       }
 
       opts.dashboard.sections = {
-        { section = "header", padding = 1 },
-        { section = "keys", gap = 0, padding = 1 },
+        { section = "header", padding = 2 },
+        { section = "keys", gap = 1, padding = 2 },
         { section = "startup" },
       }
       return opts
@@ -82,7 +87,7 @@ return {
   },
 
   -- Disable Catppuccin's static bufferline highlight override table so live-switching
-  -- between Catppuccin, matugen, and other dark/light themes updates bufferline colors cleanly.
+  -- between Catppuccin, matugen, Omarchy palettes, and other dark/light themes updates cleanly.
   {
     "akinsho/bufferline.nvim",
     optional = true,

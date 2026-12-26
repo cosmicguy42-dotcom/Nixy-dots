@@ -1,7 +1,7 @@
 # ==============================================================================
 # Module: modules/theme.nix
 # Unified Omarchy + Matugen dynamic theme engine (`set-theme`, `omarchy-matugen`,
-# `omarchy-theme`, `omarchy-bar-toggle`), 12 curated palettes, Matugen templates,
+# `omarchy-theme`, `omarchy-bar-toggle`), 25 official Omarchy palettes, Matugen templates,
 # and Home Manager activation hook initializing writable regular files at:
 #   - ~/.config/quickshell/colors.json
 #   - ~/.cache/theme/colors.json
@@ -344,6 +344,357 @@ let
       orange = "#bc5215";
       urgent = "#af3029";
     };
+
+    "afterglow" = {
+      name = "afterglow";
+      display_name = "Afterglow";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#05182e";
+      bg_alt = "#031222";
+      surface = "#0a2540";
+      surface_alt = "#134e5a";
+      overlay = "#134e5a";
+      fg = "#f6dcac";
+      fg_dim = "#a7c9c6";
+      muted = "#2a6b78";
+      border = "#134e5a";
+      accent = "#faa968";
+      accent_alt = "#8cbfb8";
+      red = "#f85525";
+      green = "#028391";
+      yellow = "#e97b3c";
+      blue = "#3f8f8a";
+      magenta = "#3f8f8a";
+      cyan = "#8cbfb8";
+      orange = "#faa968";
+      urgent = "#f85525";
+    };
+
+    "anduril-bluechip" = {
+      name = "anduril-bluechip";
+      display_name = "Anduril Bluechip";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#0a0b0c";
+      bg_alt = "#060707";
+      surface = "#1a1c1e";
+      surface_alt = "#12254d";
+      overlay = "#253863";
+      fg = "#d6d4cd";
+      fg_dim = "#e4e2dc";
+      muted = "#4d4f52";
+      border = "#282c30";
+      accent = "#3d7bff";
+      accent_alt = "#3fa9d6";
+      red = "#d8414f";
+      green = "#8fa67a";
+      yellow = "#ba9f80";
+      blue = "#3d7bff";
+      magenta = "#8f8fc4";
+      cyan = "#3fa9d6";
+      orange = "#d08a55";
+      urgent = "#f05d6b";
+    };
+
+    "ethereal" = {
+      name = "ethereal";
+      display_name = "Ethereal";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#060b1e";
+      bg_alt = "#040816";
+      surface = "#131a3a";
+      surface_alt = "#252e56";
+      overlay = "#252e56";
+      fg = "#ffcead";
+      fg_dim = "#c9b8a6";
+      muted = "#6d7db6";
+      border = "#252e56";
+      accent = "#7d82d9";
+      accent_alt = "#c89dc1";
+      red = "#ed5b5a";
+      green = "#92a593";
+      yellow = "#e9bb4f";
+      blue = "#7d82d9";
+      magenta = "#c89dc1";
+      cyan = "#a3bfd1";
+      orange = "#eb8b54";
+      urgent = "#ed5b5a";
+    };
+
+    "hackerman" = {
+      name = "hackerman";
+      display_name = "Hackerman";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#0b0c16";
+      bg_alt = "#080910";
+      surface = "#151828";
+      surface_alt = "#1f253a";
+      overlay = "#2d3450";
+      fg = "#ddf7ff";
+      fg_dim = "#b5c5db";
+      muted = "#6a6e95";
+      border = "#1f253a";
+      accent = "#82fb9c";
+      accent_alt = "#7cf8f7";
+      red = "#50f872";
+      green = "#4fe88f";
+      yellow = "#50f7d4";
+      blue = "#829dd4";
+      magenta = "#86a7df";
+      cyan = "#7cf8f7";
+      orange = "#50f7a3";
+      urgent = "#50f872";
+    };
+
+    "jade-horse" = {
+      name = "jade-horse";
+      display_name = "Jade Horse";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#142620";
+      bg_alt = "#0f1e19";
+      surface = "#203b31";
+      surface_alt = "#2b5147";
+      overlay = "#2b5147";
+      fg = "#dfede5";
+      fg_dim = "#bed6c9";
+      muted = "#64887b";
+      border = "#2b5147";
+      accent = "#8bcbb1";
+      accent_alt = "#86c7c5";
+      red = "#d88d91";
+      green = "#8bcbb1";
+      yellow = "#c5cc91";
+      blue = "#96b7d0";
+      magenta = "#b7a1c8";
+      cyan = "#86c7c5";
+      orange = "#d2ab8d";
+      urgent = "#d88d91";
+    };
+
+    "last-horizon" = {
+      name = "last-horizon";
+      display_name = "Last Horizon";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#0c0b0c";
+      bg_alt = "#090809";
+      surface = "#181618";
+      surface_alt = "#282325";
+      overlay = "#584e51";
+      fg = "#fafcfb";
+      fg_dim = "#cfd3cd";
+      muted = "#584e51";
+      border = "#584e51";
+      accent = "#b59790";
+      accent_alt = "#a5a0b6";
+      red = "#c38b7b";
+      green = "#87a9b0";
+      yellow = "#6b5e73";
+      blue = "#b59790";
+      magenta = "#c4d8e2";
+      cyan = "#a5a0b6";
+      orange = "#c38b7b";
+      urgent = "#c38b7b";
+    };
+
+    "lumon" = {
+      name = "lumon";
+      display_name = "Lumon";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#16242d";
+      bg_alt = "#101b21";
+      surface = "#1b2d40";
+      surface_alt = "#243d56";
+      overlay = "#304860";
+      fg = "#d6e2ee";
+      fg_dim = "#9dcae5";
+      muted = "#4d86b0";
+      border = "#243d56";
+      accent = "#8bc9eb";
+      accent_alt = "#b4e4f6";
+      red = "#4d86b0";
+      green = "#5e95bc";
+      yellow = "#6fa4c9";
+      blue = "#6fb8e3";
+      magenta = "#8bc9eb";
+      cyan = "#b4e4f6";
+      orange = "#8bc9eb";
+      urgent = "#73a6cb";
+    };
+
+    "lupine" = {
+      name = "lupine";
+      display_name = "Lupine";
+      variant = "light";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "latte";
+      bg = "#fafafa";
+      bg_alt = "#ececec";
+      surface = "#f0f0f0";
+      surface_alt = "#e0e0e0";
+      overlay = "#d0d0d0";
+      fg = "#212121";
+      fg_dim = "#424242";
+      muted = "#757575";
+      border = "#d0d0d0";
+      accent = "#3264eb";
+      accent_alt = "#8a4ad7";
+      red = "#c900c4";
+      green = "#4a2fd0";
+      yellow = "#026fde";
+      blue = "#3264eb";
+      magenta = "#8a4ad7";
+      cyan = "#0c67de";
+      orange = "#026fde";
+      urgent = "#c900c4";
+    };
+
+    "miasma" = {
+      name = "miasma";
+      display_name = "Miasma";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#222222";
+      bg_alt = "#191919";
+      surface = "#2c2c2c";
+      surface_alt = "#383838";
+      overlay = "#484848";
+      fg = "#c2c2b0";
+      fg_dim = "#8a8a7e";
+      muted = "#666666";
+      border = "#383838";
+      accent = "#78824b";
+      accent_alt = "#c9a554";
+      red = "#685742";
+      green = "#5f875f";
+      yellow = "#b36d43";
+      blue = "#78824b";
+      magenta = "#bb7744";
+      cyan = "#c9a554";
+      orange = "#8d6242";
+      urgent = "#b36d43";
+    };
+
+    "solitude" = {
+      name = "solitude";
+      display_name = "Solitude";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#101315";
+      bg_alt = "#0c0e10";
+      surface = "#181c1f";
+      surface_alt = "#242a2e";
+      overlay = "#343d41";
+      fg = "#cacccc";
+      fg_dim = "#a5aeb4";
+      muted = "#4b4e55";
+      border = "#242a2e";
+      accent = "#798186";
+      accent_alt = "#9fa5a9";
+      red = "#de6145";
+      green = "#9fa5a9";
+      yellow = "#d9dbdc";
+      blue = "#798186";
+      magenta = "#aeaeae";
+      cyan = "#707070";
+      orange = "#c9c2b4";
+      urgent = "#de6145";
+    };
+
+    "starship" = {
+      name = "starship";
+      display_name = "Starship";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#1c1c1e";
+      bg_alt = "#161618";
+      surface = "#2c2c2e";
+      surface_alt = "#3a3a3c";
+      overlay = "#48484a";
+      fg = "#f5f5f7";
+      fg_dim = "#d1d1d6";
+      muted = "#8e8e93";
+      border = "#3a3a3c";
+      accent = "#ff9f0a";
+      accent_alt = "#a6dcef";
+      red = "#ff5f4a";
+      green = "#ff9f0a";
+      yellow = "#ffc27a";
+      blue = "#8fb8de";
+      magenta = "#ff8fa3";
+      cyan = "#a6dcef";
+      orange = "#ff6a3d";
+      urgent = "#ff5f4a";
+    };
+
+    "vantablack" = {
+      name = "vantablack";
+      display_name = "Vantablack";
+      variant = "dark";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "mocha";
+      bg = "#000000";
+      bg_alt = "#090909";
+      surface = "#121212";
+      surface_alt = "#1a1a1a";
+      overlay = "#262626";
+      fg = "#ffffff";
+      fg_dim = "#ececec";
+      muted = "#7a7a7a";
+      border = "#1a1a1a";
+      accent = "#8d8d8d";
+      accent_alt = "#b0b0b0";
+      red = "#a4a4a4";
+      green = "#b6b6b6";
+      yellow = "#cecece";
+      blue = "#8d8d8d";
+      magenta = "#9b9b9b";
+      cyan = "#b0b0b0";
+      orange = "#b9b9b9";
+      urgent = "#cecece";
+    };
+
+    "white" = {
+      name = "white";
+      display_name = "White";
+      variant = "light";
+      neovim_colorscheme = "matugen";
+      tmux_flavor = "latte";
+      bg = "#ffffff";
+      bg_alt = "#f5f5f5";
+      surface = "#ebebeb";
+      surface_alt = "#dcdcdc";
+      overlay = "#c0c0c0";
+      fg = "#000000";
+      fg_dim = "#2a2a2a";
+      muted = "#808080";
+      border = "#d0d0d0";
+      accent = "#6e6e6e";
+      accent_alt = "#3e3e3e";
+      red = "#2a2a2a";
+      green = "#3a3a3a";
+      yellow = "#4a4a4a";
+      blue = "#1a1a1a";
+      magenta = "#2e2e2e";
+      cyan = "#3e3e3e";
+      orange = "#4a4a4a";
+      urgent = "#2a2a2a";
+    };
   };
 
   mkThemeFiles =
@@ -405,20 +756,17 @@ let
 
       "themes/${slug}/waybar.css".text = ''
         @define-color background ${t.bg};
-        @define-color background-alt ${t.bg_alt};
-        @define-color foreground ${t.fg};
-        @define-color foreground-dim ${t.fg_dim};
-        @define-color bg ${t.bg};
         @define-color bg-alt ${t.bg_alt};
         @define-color surface ${t.surface};
         @define-color surface-alt ${t.surface_alt};
         @define-color overlay ${t.overlay};
-        @define-color fg ${t.fg};
+        @define-color foreground ${t.fg};
         @define-color fg-dim ${t.fg_dim};
         @define-color muted ${t.muted};
         @define-color border ${t.border};
         @define-color accent ${t.accent};
         @define-color accent-alt ${t.accent_alt};
+        @define-color urgent ${t.urgent};
         @define-color red ${t.red};
         @define-color green ${t.green};
         @define-color yellow ${t.yellow};
@@ -426,7 +774,6 @@ let
         @define-color magenta ${t.magenta};
         @define-color cyan ${t.cyan};
         @define-color orange ${t.orange};
-        @define-color urgent ${t.urgent};
       '';
 
       "themes/${slug}/rofi.rasi".text = ''
@@ -614,7 +961,6 @@ let
       imagemagick
       quickshell
       kitty
-      waybar
       dunst
       libnotify
       glib
@@ -685,59 +1031,24 @@ let
       waybar
       quickshell
     ];
-    text = ''
-      STATE_FILE="$HOME/.cache/omarchy-bar-backend"
-      mkdir -p "$HOME/.cache"
-      mode="''${1:-toggle}"
+    text = builtins.readFile ./theme/omarchy-bar-toggle.sh;
+  };
 
-      start_waybar() {
-        quickshell-bar stop >/dev/null 2>&1 || pkill -u "$(id -u)" -f "config/quickshell" 2>/dev/null || true
-        pkill -u "$(id -u)" -x '\.?waybar(-wrapped)?' 2>/dev/null || true
-        nohup waybar >/dev/null 2>&1 &
-        printf 'waybar\n' > "$STATE_FILE"
-      }
-
-      start_quickshell() {
-        pkill -u "$(id -u)" -x '\.?waybar(-wrapped)?' 2>/dev/null || true
-        if command -v quickshell-bar >/dev/null 2>&1; then
-          quickshell-bar start >/dev/null 2>&1 || true
-        else
-          nohup quickshell >/dev/null 2>&1 &
-        fi
-        printf 'quickshell\n' > "$STATE_FILE"
-      }
-
-      case "$mode" in
-        waybar)
-          start_waybar
-          notify-send -u low -t 2000 -i nix-snowflake " NixOS Bar" "Switched status bar to Waybar" >/dev/null 2>&1 || true
-          ;;
-        quickshell)
-          start_quickshell
-          notify-send -u low -t 2000 -i nix-snowflake " NixOS Bar" "Switched status bar to Quickshell" >/dev/null 2>&1 || true
-          ;;
-        autostart)
-          pref="quickshell"
-          if [ -f "$STATE_FILE" ]; then
-            pref="$(tr -d '[:space:]' < "$STATE_FILE")"
-          fi
-          if [ "$pref" = "waybar" ]; then
-            start_waybar
-          else
-            start_quickshell
-          fi
-          ;;
-        toggle|*)
-          if pgrep -u "$(id -u)" -x '\.?waybar(-wrapped)?' >/dev/null 2>&1; then
-            start_quickshell
-            notify-send -u low -t 2000 -i nix-snowflake " NixOS Bar" "Switched status bar to Quickshell" >/dev/null 2>&1 || true
-          else
-            start_waybar
-            notify-send -u low -t 2000 -i nix-snowflake " NixOS Bar" "Switched status bar to Waybar" >/dev/null 2>&1 || true
-          fi
-          ;;
-      esac
-    '';
+  omarchyFontPkg = pkgs.writeShellApplication {
+    name = "omarchy-font";
+    runtimeInputs = with pkgs; [
+      coreutils
+      gnugrep
+      gnused
+      gawk
+      procps
+      fontconfig
+      rofi
+      kitty
+      quickshell
+      libnotify
+    ];
+    text = builtins.readFile ./theme/omarchy-font.sh;
   };
 in
 {
@@ -747,6 +1058,7 @@ in
     omarchyThemePkg
     setThemePkg
     barTogglePkg
+    omarchyFontPkg
   ];
 
   xdg.configFile =
@@ -773,6 +1085,7 @@ in
       "$HOME/.cache/theme" \
       "$HOME/.config/current-theme" \
       "$HOME/.config/omarchy/current" \
+      "$HOME/.config/btop/themes" \
       "$HOME/.config/kitty" \
       "$HOME/.config/foot"
 
@@ -780,11 +1093,13 @@ in
       "$HOME/.config/quickshell/colors.json" \
       "$HOME/.cache/theme/colors.json" \
       "$HOME/.config/current-theme/colors.json" \
-      "$HOME/.config/current-theme/waybar.css" \
       "$HOME/.config/current-theme/rofi.rasi" \
       "$HOME/.config/current-theme/hyprland.conf" \
+      "$HOME/.config/current-theme/waybar.css" \
       "$HOME/.config/current-theme/kitty.conf" \
       "$HOME/.config/omarchy/current/colors.json" \
+      "$HOME/.config/btop/themes/current.theme" \
+      "$HOME/.config/btop/themes/omarchy.theme" \
       "$HOME/.config/kitty/current-theme.conf" \
       "$HOME/.config/foot/current-theme.ini"; do
       if [ -L "$mutable_target" ]; then
@@ -792,16 +1107,19 @@ in
       fi
     done
 
-    # Also mirror curated palettes into ~/.config/omarchy/themes/<slug>/ if absent
-    if [ ! -d "$HOME/.config/omarchy/themes/tokyo-night" ] && [ -d "$HOME/.config/themes" ]; then
+    # Mirror all 25 curated palettes into ~/.config/omarchy/themes/<slug>/ if absent
+    if [ -d "$HOME/.config/themes" ]; then
       $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p "$HOME/.config/omarchy/themes"
       for td in "$HOME/.config/themes"/*; do
         [ -d "$td" ] || continue
-        $DRY_RUN_CMD ${pkgs.coreutils}/bin/ln -sfn "$td" "$HOME/.config/omarchy/themes/$(${pkgs.coreutils}/bin/basename "$td")"
+        tslug="$(${pkgs.coreutils}/bin/basename "$td")"
+        if [ ! -e "$HOME/.config/omarchy/themes/$tslug" ]; then
+          $DRY_RUN_CMD ${pkgs.coreutils}/bin/ln -sfn "$td" "$HOME/.config/omarchy/themes/$tslug"
+        fi
       done
     fi
 
-    if [ ! -f "$HOME/.config/quickshell/colors.json" ] || [ ! -f "$HOME/.config/current-theme/hyprland.conf" ]; then
+    if [ ! -f "$HOME/.config/quickshell/colors.json" ] || [ ! -f "$HOME/.config/current-theme/hyprland.conf" ] || [ ! -f "$HOME/.config/current-theme/waybar.css" ]; then
       $DRY_RUN_CMD ${setThemePkg}/bin/set-theme --no-notify tokyo-night >/dev/null 2>&1 || true
     elif [ ! -f "$HOME/.cache/theme/colors.json" ]; then
       $DRY_RUN_CMD ${pkgs.coreutils}/bin/cp -f "$HOME/.config/quickshell/colors.json" "$HOME/.cache/theme/colors.json"

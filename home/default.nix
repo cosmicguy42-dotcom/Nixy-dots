@@ -96,8 +96,9 @@
   # Lean Core Terminal-First Desktop Packages (Zero Bloat)
   # ----------------------------------------------------------------------------
   home.packages = with pkgs; [
-    # --- Essential Web Browser & Lightweight File Manager ---
+    # --- Essential Web Browser, Media & Lightweight File Manager ---
     librewolf
+    spotify
     pcmanfm-qt
     qimgv
     mpv
@@ -120,6 +121,13 @@
     satty
     wf-recorder
     hyprpicker
+    hyprsunset
+    tesseract
+    zbar
+    qrencode
+    pulseaudio
+    fontconfig
+    socat
     pavucontrol
     brightnessctl
     pamixer

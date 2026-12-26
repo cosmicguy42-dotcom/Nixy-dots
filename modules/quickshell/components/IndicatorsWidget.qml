@@ -1,9 +1,12 @@
 import QtQuick
 import ".."
 
-// Subtle active-only indicators beside the Center Clock (matching upstream omarchy.indicators):
-// - Screen recording indicator (pulsing red 󰻂 when recording)
-// - Media indicator (subtle 󰎈 icon-only when MPRIS is actively playing; track info in tooltip)
+// Subtle active-only indicators beside the Center Clock (hidden at rest, clickable to toggle/stop):
+// - Screen Recording: 󰻂 pulsing Theme.urgent -> omarchy-screenrecord
+// - Stay Awake:        Theme.accent         -> omarchy-toggle-idle
+// - Nightlight:       󰔎 Theme.yellow         -> omarchy-toggle-nightlight
+// - Do Not Disturb:   󰂛 Theme.accent_alt     -> omarchy-toggle-dnd
+// - Media Playing:    󰎈 Theme.fg             -> MPRIS controls
 Row {
     id: root
 
@@ -12,7 +15,6 @@ Row {
     height: Theme.barHeight
     spacing: 0
 
-    // Screen-recording indicator (only visible when recording)
     BarIconButton {
         id: recBtn
         visible: Services.screenRecordingActive
@@ -20,7 +22,8 @@ Row {
         text: "󰻂"
         iconColor: Theme.urgent
         parentBarWindow: root.parentBarWindow
-        tooltipText: "Screen recording active"
+        tooltipText: "Screen recording active\nClick to stop recording"
+        onLeftClicked: Services.toggleScreenRecord()
 
         SequentialAnimation on opacity {
             running: Services.screenRecordingActive
@@ -30,7 +33,36 @@ Row {
         }
     }
 
-    // Subtle media-playing indicator (only visible when media is playing; zero text clutter)
+    BarIconButton {
+        visible: Services.stayAwakeActive
+        slotWidth: Theme.statusSlot
+        text: ""
+        iconColor: Theme.accent
+        parentBarWindow: root.parentBarWindow
+        tooltipText: "Stay Awake: Active (Idle lock inhibited)\nClick to disable"
+        onLeftClicked: Services.toggleStayAwake()
+    }
+
+    BarIconButton {
+        visible: Services.nightlightActive
+        slotWidth: Theme.statusSlot
+        text: "󰔎"
+        iconColor: Theme.yellow
+        parentBarWindow: root.parentBarWindow
+        tooltipText: "Nightlight: Warm (4000K)\nClick to disable"
+        onLeftClicked: Services.toggleNightlight()
+    }
+
+    BarIconButton {
+        visible: Services.dndActive
+        slotWidth: Theme.statusSlot
+        text: "󰂛"
+        iconColor: Theme.accent_alt
+        parentBarWindow: root.parentBarWindow
+        tooltipText: "Do Not Disturb: Notifications paused\nClick to resume"
+        onLeftClicked: Services.toggleDnd()
+    }
+
     BarIconButton {
         visible: Services.mediaPlaying
         slotWidth: Theme.statusSlot

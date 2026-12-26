@@ -1,3 +1,4 @@
+export PATH="$HOME/.local/bin:$PATH"
 # ==============================================================================
 # omarchy-wallpaper — Horizontal Filmstrip Wallpaper Picker, Thumbnail Cacher & Engine
 # Scans ~/.config/themes/<theme>/backgrounds/, ~/Pictures/Wallpapers/, and
@@ -5,7 +6,6 @@
 # caches 480x270 thumbnails in ~/.cache/wallpaper-thumbs/, applies via swww,
 # saves ~/.cache/current-wallpaper, and runs omarchy-matugen automatically.
 # ==============================================================================
-export PATH="$HOME/.local/bin:$PATH"
 
 OMARCHY_DIR="${OMARCHY_CONFIG_DIR:-$HOME/.config/omarchy}"
 THEMES_DIR="$OMARCHY_DIR/themes"

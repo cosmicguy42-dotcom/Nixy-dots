@@ -1,8 +1,8 @@
 # ==============================================================================
 # Host System Configuration: hosts/nixos/configuration.nix
-# Lean, bloat-free NixOS hardware & desktop system config (Intel Alder Lake +
-# NVIDIA RTX 3050 PRIME offload, TLP, dual-boot-safe systemd-boot, Hyprland +
-# Mango sessions, SDDM, PipeWire, NetworkManager, Tailscale, fonts, nix-ld).
+# Multi-PC portable, bloat-free NixOS hardware & desktop system config.
+# Hardware/GPU drivers adapt cleanly to `gpuProfile` from flake.nix:
+#   "intel-nvidia-prime" | "intel" | "amd" | "nvidia" | "generic"
 # ==============================================================================
 
 {
@@ -11,18 +11,34 @@
   pkgs,
   host ? "nixos",
   username ? "mwx",
+  gpuProfile ? "intel-nvidia-prime",
+  intelBusId ? "PCI:0:2:0",
+  nvidiaBusId ? "PCI:1:0:0",
   ...
 }:
 
+let
+  hasIntelGpu = builtins.elem gpuProfile [
+    "intel"
+    "intel-nvidia-prime"
+  ];
+  hasNvidiaGpu = builtins.elem gpuProfile [
+    "nvidia"
+    "intel-nvidia-prime"
+  ];
+  isPrimeOffload = gpuProfile == "intel-nvidia-prime";
+  isAmdGpu = gpuProfile == "amd";
+in
 {
   # ----------------------------------------------------------------------------
-  # 1. Kernel & Laptop Power Tuning (Intel Alder Lake)
+  # 1. Kernel & Laptop Power Tuning
   # ----------------------------------------------------------------------------
-  boot.kernelParams = [
-    "i915.enable_psr=0"
-    "i915.enable_panel_replay=0"
-    "nmi_watchdog=0"
-  ];
+  boot.kernelParams =
+    [ "nmi_watchdog=0" ]
+    ++ lib.optionals hasIntelGpu [
+      "i915.enable_psr=0"
+      "i915.enable_panel_replay=0"
+    ];
 
   boot.extraModprobeConfig = ''
     options iwlwifi power_save=1
@@ -45,35 +61,43 @@
   };
 
   # ----------------------------------------------------------------------------
-  # 2. Hybrid GPU (Intel Alder Lake VA-API + NVIDIA RTX 3050 PRIME Offload)
+  # 2. Portable GPU Acceleration (`gpuProfile` driven from flake.nix)
   # ----------------------------------------------------------------------------
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
-    extraPackages = with pkgs; [
-      intel-media-driver
-      vpl-gpu-rt
-    ];
+    extraPackages = lib.optionals hasIntelGpu (
+      with pkgs;
+      [
+        intel-media-driver
+        vpl-gpu-rt
+      ]
+    );
   };
 
   services.xserver.enable = true;
-  services.xserver.videoDrivers = [ "nvidia" ];
+  services.xserver.videoDrivers =
+    if hasNvidiaGpu then
+      [ "nvidia" ]
+    else if isAmdGpu then
+      [ "amdgpu" ]
+    else
+      [ "modesetting" ];
 
-  hardware.nvidia = {
+  hardware.nvidia = lib.mkIf hasNvidiaGpu {
     modesetting.enable = true;
     powerManagement.enable = true;
-    powerManagement.finegrained = true;
+    powerManagement.finegrained = isPrimeOffload;
     open = false;
     nvidiaSettings = true;
     package = config.boot.kernelPackages.nvidiaPackages.stable;
 
-    prime = {
+    prime = lib.mkIf isPrimeOffload {
       offload = {
         enable = true;
         enableOffloadCmd = true;
       };
-      intelBusId = "PCI:0:2:0";
-      nvidiaBusId = "PCI:1:0:0";
+      inherit intelBusId nvidiaBusId;
     };
   };
 
@@ -97,7 +121,7 @@
   };
 
   services.power-profiles-daemon.enable = false;
-  services.thermald.enable = true;
+  services.thermald.enable = hasIntelGpu;
   services.tlp = {
     enable = true;
     settings = {
@@ -149,7 +173,8 @@
     serviceConfig = {
       Type = "oneshot";
       ExecStart = pkgs.writeShellScript "battery-power-hook" ''
-        ONLINE="$(cat /sys/class/power_supply/ADP*/online 2>/dev/null || echo 1)"
+        ONLINE="$(cat /sys/class/power_supply/ADP*/online /sys/class/power_supply/AC*/online 2>/dev/null | head -n1 || echo 1)"
+        [ -n "$ONLINE" ] || ONLINE=1
         USER_UID="$(${pkgs.coreutils}/bin/id -u ${lib.escapeShellArg username} 2>/dev/null || echo 1000)"
         RUNTIME_DIR="/run/user/$USER_UID"
         if [ "$ONLINE" = "0" ]; then
@@ -231,10 +256,14 @@
 
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
-    LIBVA_DRIVER_NAME = "iHD";
-    MOZ_DRM_DEVICE = "/dev/dri/by-path/pci-0000:00:02.0-render";
     DEFAULT_BROWSER = "${pkgs.librewolf}/bin/librewolf";
     GTK_THEME = "Adwaita-dark";
+  }
+  // lib.optionalAttrs hasIntelGpu {
+    LIBVA_DRIVER_NAME = "iHD";
+  }
+  // lib.optionalAttrs isPrimeOffload {
+    MOZ_DRM_DEVICE = "/dev/dri/by-path/pci-0000:00:02.0-render";
   };
 
   xdg.mime = {

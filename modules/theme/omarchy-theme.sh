@@ -1,8 +1,8 @@
+export PATH="$HOME/.local/bin:$PATH"
 # ==============================================================================
 # omarchy-theme — Unified Omarchy Theme Controller for NixOS & Wayland/X11
 # Syncs ~/.config/omarchy/current/ AND ~/.config/current-theme/ in lockstep.
 # ==============================================================================
-export PATH="$HOME/.local/bin:$PATH"
 
 OMARCHY_DIR="${OMARCHY_CONFIG_DIR:-$HOME/.config/omarchy}"
 THEMES_DIR="$OMARCHY_DIR/themes"
@@ -24,6 +24,19 @@ CANONICAL_ORDER=(
   "osaka-jade"
   "ristretto"
   "flexoki-light"
+  "afterglow"
+  "anduril-bluechip"
+  "ethereal"
+  "hackerman"
+  "jade-horse"
+  "last-horizon"
+  "lumon"
+  "lupine"
+  "miasma"
+  "solitude"
+  "starship"
+  "vantablack"
+  "white"
 )
 
 ensure_session_env() {
@@ -181,27 +194,37 @@ generate_env_from_json() {
   ' "$json"
 }
 
-generate_waybar_from_json() {
-  local json="$1"
-  jq -r '
-    "@define-color background \(.bg);\n@define-color foreground \(.fg);\n" +
-    "@define-color bg \(.bg);\n@define-color bg-alt \(.bg_alt);\n" +
-    "@define-color surface \(.surface);\n@define-color surface-alt \(.surface_alt);\n" +
-    "@define-color overlay \(.overlay);\n@define-color fg \(.fg);\n" +
-    "@define-color fg-dim \(.fg_dim);\n@define-color muted \(.muted);\n" +
-    "@define-color border \(.border);\n@define-color accent \(.accent);\n" +
-    "@define-color accent-alt \(.accent_alt);\n@define-color red \(.red);\n" +
-    "@define-color green \(.green);\n@define-color yellow \(.yellow);\n" +
-    "@define-color blue \(.blue);\n@define-color magenta \(.magenta);\n" +
-    "@define-color cyan \(.cyan);\n@define-color orange \(.orange);\n@define-color urgent \(.urgent);"
-  ' "$json"
-}
 
 generate_hyprconf_from_json() {
   local json="$1"
   jq -r '
     def h: ltrimstr("#");
     "general {\n    col.active_border = rgba(\(.accent|h)ee)\n    col.inactive_border = rgba(\(.border|h)aa)\n}"
+  ' "$json"
+}
+
+generate_waybar_from_json() {
+  local json="$1"
+  jq -r '
+    "@define-color background \(.bg);\n" +
+    "@define-color bg-alt \(.bg_alt);\n" +
+    "@define-color surface \(.surface);\n" +
+    "@define-color surface-alt \(.surface_alt);\n" +
+    "@define-color overlay \(.overlay);\n" +
+    "@define-color foreground \(.fg);\n" +
+    "@define-color fg-dim \(.fg_dim);\n" +
+    "@define-color muted \(.muted);\n" +
+    "@define-color border \(.border);\n" +
+    "@define-color accent \(.accent);\n" +
+    "@define-color accent-alt \(.accent_alt);\n" +
+    "@define-color urgent \(.urgent);\n" +
+    "@define-color red \(.red);\n" +
+    "@define-color green \(.green);\n" +
+    "@define-color yellow \(.yellow);\n" +
+    "@define-color blue \(.blue);\n" +
+    "@define-color magenta \(.magenta);\n" +
+    "@define-color cyan \(.cyan);\n" +
+    "@define-color orange \(.orange);"
   ' "$json"
 }
 
@@ -314,8 +337,6 @@ update_niri_colors() {
   local urgent="$3"
   [ -f "$niri_conf" ] || return 0
   if grep -q '// BEGIN_OMARCHY_NIRI_RING' "$niri_conf"; then
-    local tmp
-    tmp="$(mktemp "$HOME/.config/niri/.niri.tmp.XXXXXX")"
     awk -v acc="$accent" -v brd="$border" -v urg="$urgent" '
       /\/\/ BEGIN_OMARCHY_NIRI_RING/ {
         print
@@ -335,9 +356,7 @@ update_niri_colors() {
       }
       /\/\/ END_OMARCHY_NIRI_BORDER/ { in_brd = 0; print; next }
       !in_ring && !in_brd { print }
-    ' "$niri_conf" > "$tmp"
-    chmod 0644 "$tmp"
-    mv -f "$tmp" "$niri_conf"
+    ' "$niri_conf" | atomic_write "$niri_conf"
   fi
 }
 
@@ -351,15 +370,11 @@ update_hyprlock_colors() {
   fr=$((16#${fg_hex:0:2})); fg_g=$((16#${fg_hex:2:2})); fb=$((16#${fg_hex:4:2}))
   ar=$((16#${acc_hex:0:2})); ag=$((16#${acc_hex:2:2})); ab=$((16#${acc_hex:4:2}))
 
-  local tmp
-  tmp="$(mktemp "$HOME/.config/hypr/.hyprlock.tmp.XXXXXX")"
   sed -E \
     -e "s|^([[:space:]]*outer_color[[:space:]]*=).*|\1 rgba($ar, $ag, $ab, 1.0)|" \
     -e "s|^([[:space:]]*inner_color[[:space:]]*=).*|\1 rgba($br, $bg_g, $bb, 0.88)|" \
     -e "s|^([[:space:]]*font_color[[:space:]]*=).*|\1 rgba($fr, $fg_g, $fb, 1.0)|" \
-    "$lock_conf" > "$tmp"
-  chmod 0644 "$tmp"
-  mv -f "$tmp" "$lock_conf"
+    "$lock_conf" | atomic_write "$lock_conf"
 }
 
 update_kitty_live() {
@@ -620,12 +635,6 @@ cmd_set() {
   atomic_copy "$json" "$HOME/.cache/theme/colors.json"
   ln -sfn "$tdir" "$CURRENT_DIR/theme"
 
-  if [ -f "$tdir/waybar.css" ]; then
-    atomic_copy "$tdir/waybar.css" "$SHARED_CURRENT_DIR/waybar.css"
-  else
-    generate_waybar_from_json "$json" | atomic_write "$SHARED_CURRENT_DIR/waybar.css"
-  fi
-
   # Push immediate 0ms IPC reload to running Quickshell bar
   reload_quickshell_theme
 
@@ -641,6 +650,12 @@ cmd_set() {
     atomic_copy "$tdir/hyprland.conf" "$SHARED_CURRENT_DIR/hyprland.conf"
   else
     generate_hyprconf_from_json "$json" | atomic_write "$SHARED_CURRENT_DIR/hyprland.conf"
+  fi
+
+  if [ -f "$tdir/waybar.css" ]; then
+    atomic_copy "$tdir/waybar.css" "$SHARED_CURRENT_DIR/waybar.css"
+  else
+    generate_waybar_from_json "$json" | atomic_write "$SHARED_CURRENT_DIR/waybar.css"
   fi
 
   if [ -f "$tdir/kitty.conf" ]; then
@@ -675,24 +690,19 @@ cmd_set() {
     atomic_copy "$SHARED_CURRENT_DIR/rofi.rasi" "$rofi_dir/omarchy-colors.rasi"
   fi
 
-  # 5. Update Waybar live via SIGUSR2 if running
-  pkill -USR2 -u "$(id -u)" -x '\.?waybar(-wrapped)?' 2>/dev/null || true
-
-  # 6. Update Btop theme & live-reload running btop instances
+  # 5. Update Btop theme & live-reload running btop instances
   local btop_dir="$HOME/.config/btop"
   if [ -d "$btop_dir" ]; then
     mkdir -p "$btop_dir/themes"
     if [ -f "$tdir/btop.theme" ]; then
       atomic_copy "$tdir/btop.theme" "$btop_dir/themes/omarchy.theme"
+      atomic_copy "$tdir/btop.theme" "$btop_dir/themes/current.theme"
     else
       generate_btop_from_json "$json" | atomic_write "$btop_dir/themes/omarchy.theme"
+      atomic_copy "$btop_dir/themes/omarchy.theme" "$btop_dir/themes/current.theme"
     fi
-    if [ -f "$btop_dir/btop.conf" ] && ! grep -q '^color_theme = "omarchy"' "$btop_dir/btop.conf"; then
-      local btop_tmp
-      btop_tmp="$(mktemp "$btop_dir/.btop.tmp.XXXXXX")"
-      sed 's|^color_theme = .*|color_theme = "omarchy"|' "$btop_dir/btop.conf" > "$btop_tmp"
-      chmod 0644 "$btop_tmp"
-      mv -f "$btop_tmp" "$btop_dir/btop.conf"
+    if [ -f "$btop_dir/btop.conf" ] && ! grep -q '^color_theme = "current"' "$btop_dir/btop.conf"; then
+      sed 's|^color_theme = .*|color_theme = "current"|' "$btop_dir/btop.conf" | atomic_write "$btop_dir/btop.conf"
     fi
     pkill -USR2 -u "$(id -u)" -x '\.?btop(-wrapped)?' 2>/dev/null || true
   fi
@@ -856,7 +866,7 @@ Usage: omarchy-theme <command> [options]
 Commands:
   list [--verbose|--json]        List curated Omarchy themes
   current [--json|--name]        Print current active theme slug (or JSON/display name)
-  set [--no-notify] <slug>       Apply theme across Omarchy, current-theme, Waybar, Quickshell, Kitty, Foot, Rofi, Btop, Dunst & WM
+  set [--no-notify] <slug>       Apply theme across Omarchy, current-theme, Quickshell, Kitty, Foot, Rofi, Btop, Dunst & WM
   next                           Cycle forward to the next theme
   prev                           Cycle backward to the previous theme
   menu                           Open interactive Rofi Omarchy theme switcher

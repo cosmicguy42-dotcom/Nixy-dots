@@ -97,7 +97,7 @@ PanelWindow {
         if (strip.currentIndex < 0 || strip.currentIndex >= root.items.length) return;
         const item = root.items[strip.currentIndex];
         if (!item || !item.path) return;
-        Quickshell.execDetached(["sh", "-c", "export PATH="$HOME/.local/bin:$PATH"; exec omarchy-wallpaper apply-selected "$1"", "--", item.path]);
+        Quickshell.execDetached(["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; exec omarchy-wallpaper apply-selected \"$1\"", "--", item.path]);
         quitTimer.restart();
     }
 

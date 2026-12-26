@@ -1,6 +1,6 @@
 # ==============================================================================
 # Module: modules/wallpaper.nix
-# Image-only horizontal filmstrip wallpaper switcher (`Super+Shift+W`),
+# Image-only horizontal filmstrip wallpaper switcher (`Super+W` / `Super+Shift+W`),
 # `swww`/`swww-daemon` compatibility shims for `pkgs.awww`, `480x270` cached
 # thumbnails in `~/.cache/wallpaper-thumbs/`, `omarchy-wallpaper`, and
 # `cycle-wallpaper` (`Super+Ctrl+Space` -> `swww img --transition-type fade

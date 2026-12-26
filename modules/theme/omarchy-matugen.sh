@@ -1,10 +1,10 @@
+export PATH="$HOME/.local/bin:$PATH"
 # ==============================================================================
 # omarchy-matugen — Dynamic Wallpaper -> Matugen Palette Pipeline
 # Writes writable regular files IN-PLACE (preserving inode for FileView/inotify)
 # to ~/.config/quickshell/colors.json, ~/.cache/theme/colors.json,
 # ~/.config/current-theme/*, and ~/.config/omarchy/current/*.
 # ==============================================================================
-export PATH="$HOME/.local/bin:$PATH"
 
 OMARCHY_DIR="${OMARCHY_CONFIG_DIR:-$HOME/.config/omarchy}"
 CURRENT_DIR="$OMARCHY_DIR/current"
@@ -66,10 +66,6 @@ reload_quickshell_theme() {
 find_matugen_bin() {
   if command -v matugen >/dev/null 2>&1; then
     command -v matugen
-    return 0
-  fi
-  if [ -x "$HOME/.local/bin/matugen" ]; then
-    printf '%s\n' "$HOME/.local/bin/matugen"
     return 0
   fi
   local cand
@@ -238,18 +234,6 @@ sync_templates_from_enriched_json() {
   ' "$json" | inplace_write "$CURRENT_DIR/colors.env"
   inplace_copy "$CURRENT_DIR/colors.env" "$SHARED_CURRENT_DIR/colors.env"
 
-  jq -r '
-    "@define-color background \(.bg);\n@define-color foreground \(.fg);\n" +
-    "@define-color bg \(.bg);\n@define-color bg-alt \(.bg_alt);\n" +
-    "@define-color surface \(.surface);\n@define-color surface-alt \(.surface_alt);\n" +
-    "@define-color overlay \(.overlay);\n@define-color fg \(.fg);\n" +
-    "@define-color fg-dim \(.fg_dim);\n@define-color muted \(.muted);\n" +
-    "@define-color border \(.border);\n@define-color accent \(.accent);\n" +
-    "@define-color accent-alt \(.accent_alt);\n@define-color red \(.red);\n" +
-    "@define-color green \(.green);\n@define-color yellow \(.yellow);\n" +
-    "@define-color blue \(.blue);\n@define-color magenta \(.magenta);\n" +
-    "@define-color cyan \(.cyan);\n@define-color orange \(.orange);\n@define-color urgent \(.urgent);"
-  ' "$json" | inplace_write "$SHARED_CURRENT_DIR/waybar.css"
 
   jq -r '
     "* {\n" +
@@ -275,6 +259,28 @@ sync_templates_from_enriched_json() {
     def h: ltrimstr("#");
     "general {\n    col.active_border = rgba(\(.accent|h)ee)\n    col.inactive_border = rgba(\(.border|h)aa)\n}"
   ' "$json" | inplace_write "$SHARED_CURRENT_DIR/hyprland.conf"
+
+  jq -r '
+    "@define-color background \(.bg);\n" +
+    "@define-color bg-alt \(.bg_alt);\n" +
+    "@define-color surface \(.surface);\n" +
+    "@define-color surface-alt \(.surface_alt);\n" +
+    "@define-color overlay \(.overlay);\n" +
+    "@define-color foreground \(.fg);\n" +
+    "@define-color fg-dim \(.fg_dim);\n" +
+    "@define-color muted \(.muted);\n" +
+    "@define-color border \(.border);\n" +
+    "@define-color accent \(.accent);\n" +
+    "@define-color accent-alt \(.accent_alt);\n" +
+    "@define-color urgent \(.urgent);\n" +
+    "@define-color red \(.red);\n" +
+    "@define-color green \(.green);\n" +
+    "@define-color yellow \(.yellow);\n" +
+    "@define-color blue \(.blue);\n" +
+    "@define-color magenta \(.magenta);\n" +
+    "@define-color cyan \(.cyan);\n" +
+    "@define-color orange \(.orange);"
+  ' "$json" | inplace_write "$SHARED_CURRENT_DIR/waybar.css"
 
   jq -r '
     "## name: \(.display_name)\n## managed-by: omarchy-matugen\n" +
@@ -332,6 +338,7 @@ sync_templates_from_enriched_json() {
     "theme[upload_start]=\"\(.accent_alt)\"\ntheme[upload_mid]=\"\(.orange)\"\ntheme[upload_end]=\"\(.red)\"\n" +
     "theme[process_start]=\"\(.green)\"\ntheme[process_mid]=\"\(.accent)\"\ntheme[process_end]=\"\(.red)\""
   ' "$json" | inplace_write "$HOME/.config/btop/themes/omarchy.theme"
+  inplace_copy "$HOME/.config/btop/themes/omarchy.theme" "$HOME/.config/btop/themes/current.theme"
 }
 
 update_kitty_live() {
