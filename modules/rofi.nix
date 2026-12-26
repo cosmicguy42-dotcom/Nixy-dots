@@ -210,71 +210,93 @@ in
       }
 
       * {
-          font: "JetBrainsMono Nerd Font 10.5";
-          background-color: transparent;
-          text-color: @fg;
+          font:                       "JetBrainsMono Nerd Font 10.5";
+          background-color:           transparent;
+          text-color:                 @fg;
       }
 
       window {
-          location: center;
-          anchor: center;
-          width: 300px;
-          border: 2px solid;
-          border-color: @accent;
-          border-radius: 0px;
-          background-color: @bg;
+          transparency:               "real";
+          location:                   center;
+          anchor:                     center;
+          width:                      300px;
+          border:                     2px solid;
+          border-color:               @accent;
+          border-radius:              0px;
+          background-color:           @bg;
       }
 
       mainbox {
-          spacing: 6px;
-          padding: 8px;
-          children: [ "inputbar", "listview" ];
+          spacing:                    8px;
+          padding:                    10px;
+          orientation:                vertical;
+          children:                   [ "inputbar", "listview" ];
       }
 
       inputbar {
-          spacing: 8px;
-          padding: 5px 8px;
-          border: 1px solid;
-          border-color: @border-col;
-          border-radius: 0px;
-          background-color: @bg-alt;
-          children: [ "prompt", "entry" ];
+          spacing:                    8px;
+          padding:                    5px 8px;
+          border-radius:              0px;
+          background-color:           @bg-alt;
+          border:                     1px solid;
+          border-color:               @border-col;
+          text-color:                 @fg;
+          children:                   [ "prompt", "entry" ];
       }
 
       prompt {
-          text-color: @accent;
-          font: "JetBrainsMono Nerd Font Bold 10.5";
+          text-color:                 @accent;
+          font:                       "JetBrainsMono Nerd Font Bold 10.5";
       }
 
       entry {
-          placeholder: "Search...";
-          placeholder-color: @fg-muted;
-          text-color: @fg;
+          text-color:                 @fg;
+          placeholder:                "Filter...";
+          placeholder-color:          @fg-muted;
       }
 
       listview {
-          columns: 1;
-          lines: 6;
-          spacing: 2px;
-          cycle: true;
-          dynamic: true;
-          scrollbar: false;
+          columns:                    1;
+          lines:                      6;
+          cycle:                      true;
+          dynamic:                    true;
+          scrollbar:                  false;
+          layout:                     vertical;
+          fixed-height:               false;
+          fixed-columns:              true;
+          spacing:                    2px;
+          padding:                    2px 0px 0px 0px;
       }
 
       element {
-          padding: 5px 8px;
-          spacing: 8px;
-          border-radius: 0px;
-          text-color: @fg;
+          spacing:                    8px;
+          padding:                    6px 10px;
+          border-radius:              0px;
+          background-color:           transparent;
+          text-color:                 @fg;
+          cursor:                     pointer;
+          orientation:                horizontal;
       }
 
-      element selected.normal {
-          background-color: @accent;
-          text-color: @selected-fg;
+      element normal.normal,
+      element alternate.normal {
+          background-color:           transparent;
+          text-color:                 @fg;
+      }
+
+      element selected.normal,
+      element selected.active {
+          background-color:           @accent;
+          text-color:                 @selected-fg;
+          border:                     0px;
       }
 
       element-text {
-          text-color: inherit;
+          background-color:           transparent;
+          text-color:                 inherit;
+          cursor:                     inherit;
+          vertical-align:             0.5;
+          horizontal-align:           0.0;
       }
     '';
 
@@ -330,11 +352,12 @@ in
 
       listview {
           columns: 1;
-          lines: 7;
+          lines: 6;
           spacing: 2px;
           cycle: true;
           dynamic: true;
           scrollbar: false;
+          fixed-height: false;
       }
 
       element {
@@ -403,11 +426,12 @@ in
 
       listview {
           columns: 1;
-          lines: 7;
+          lines: 6;
           spacing: 2px;
           cycle: true;
           dynamic: true;
           scrollbar: false;
+          fixed-height: false;
           fixed-columns: true;
       }
 

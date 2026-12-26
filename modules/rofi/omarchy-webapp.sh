@@ -132,6 +132,11 @@ list_webapps() {
 }
 
 remove_webapp() {
+  local from_hub=0
+  if [ "${1:-}" = "--from-hub" ]; then
+    from_hub=1
+    shift
+  fi
   local target="${1:-}"
   if [ -n "$target" ]; then
     local slug
@@ -150,14 +155,27 @@ remove_webapp() {
 
   if [ "${#files[@]}" -eq 0 ]; then
     omarchy-osd -i "info" -m "No custom WebApps installed" 2>/dev/null || true
+    [ "$from_hub" -eq 1 ] && exit 10
     exit 0
   fi
 
-  local args=(-dmenu -i -no-custom -format "i" -p "  Remove WebApp")
+  local args=(
+    -dmenu -i -no-custom -format "i" -p "  Remove WebApp"
+    -kb-move-char-back "Control+b"
+    -kb-move-char-forward "Control+f"
+    -kb-accept-entry "Return,KP_Enter,Right"
+    -kb-custom-1 "Left"
+  )
   [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
 
-  local idx
-  idx="$(printf '%s\n' "${names[@]}" | rofi "${args[@]}")" || exit 0
+  local idx rc=0
+  idx="$(printf '%s\n' "${names[@]}" | rofi "${args[@]}")" || rc=$?
+  if [ "$rc" -eq 10 ]; then
+    [ "$from_hub" -eq 1 ] && exit 10
+    exit 0
+  elif [ "$rc" -ne 0 ]; then
+    exit 0
+  fi
   if [[ "$idx" =~ ^[0-9]+$ ]] && [ "$idx" -lt "${#files[@]}" ]; then
     local chosen_file="${files[$idx]}"
     local chosen_name="${names[$idx]}"

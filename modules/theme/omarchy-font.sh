@@ -124,16 +124,19 @@ EOF
 }
 
 menu_font() {
+  local from_hub=0
+  [ "${1:-}" = "--from-hub" ] && from_hub=1
+
   if ! command -v rofi >/dev/null 2>&1; then
     echo "omarchy-font: rofi is not installed" >&2
     exit 1
   fi
-  if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
+  if [ "$from_hub" -eq 0 ] && pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
     pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 || true
     exit 0
   fi
 
-  local cur chosen
+  local cur chosen rc=0
   cur="$(get_current_font)"
   local entries=() f sel_idx=0 idx=0
   while IFS= read -r f; do
@@ -147,10 +150,22 @@ menu_font() {
     idx=$((idx + 1))
   done < <(list_fonts)
 
-  local args=(-dmenu -i -no-custom -p "  Font" -selected-row "$sel_idx")
+  local args=(
+    -dmenu -i -no-custom -p "  Font" -selected-row "$sel_idx"
+    -kb-move-char-back "Control+b"
+    -kb-move-char-forward "Control+f"
+    -kb-accept-entry "Return,KP_Enter,Right"
+    -kb-custom-1 "Left"
+  )
   [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
 
-  chosen="$(printf '%s\n' "${entries[@]}" | rofi "${args[@]}")" || exit 0
+  chosen="$(printf '%s\n' "${entries[@]}" | rofi "${args[@]}")" || rc=$?
+  if [ "$rc" -eq 10 ]; then
+    [ "$from_hub" -eq 1 ] && exit 10
+    exit 0
+  elif [ "$rc" -ne 0 ]; then
+    exit 0
+  fi
   chosen="${chosen#●  }"
   chosen="${chosen#   }"
   [ -n "$chosen" ] && set_font "$chosen"
@@ -160,7 +175,7 @@ case "${1:-current}" in
   current) get_current_font ;;
   list)    list_fonts ;;
   set)     shift; set_font "${1:-}" ;;
-  menu)    menu_font ;;
+  menu)    shift; menu_font "${1:-}" ;;
   *)
     echo "Usage: omarchy-font {current|list|set \"<family>\"|menu}" >&2
     exit 1

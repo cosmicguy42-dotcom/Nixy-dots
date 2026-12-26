@@ -57,11 +57,13 @@ parse_mango_binds() {
 
 MODE="auto"
 PRINT_ONLY=0
+FROM_HUB=0
 for arg in "$@"; do
   case "$arg" in
-    --hypr)  MODE="hypr" ;;
-    --mango) MODE="mango" ;;
-    --list)  PRINT_ONLY=1 ;;
+    --hypr)     MODE="hypr" ;;
+    --mango)    MODE="mango" ;;
+    --list)     PRINT_ONLY=1 ;;
+    --from-hub) FROM_HUB=1 ;;
   esac
 done
 
@@ -79,15 +81,28 @@ if [ "$PRINT_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
+if [ "$FROM_HUB" -eq 0 ] && pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
   pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 || true
   exit 0
 fi
 
-args=(-dmenu -i -no-custom -p "  $WM_LABEL Keybinds")
+args=(
+  -dmenu -i -no-custom -p "  $WM_LABEL Keybinds"
+  -kb-move-char-back "Control+b"
+  -kb-move-char-forward "Control+f"
+  -kb-accept-entry "Return,KP_Enter,Right"
+  -kb-custom-1 "Left"
+)
 [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI" -theme-str 'window { width: 460px; } listview { lines: 10; }')
 
-CHOSEN="$(printf '%s\n' "$ENTRIES" | rofi "${args[@]}")" || exit 0
+rc=0
+CHOSEN="$(printf '%s\n' "$ENTRIES" | rofi "${args[@]}")" || rc=$?
+if [ "$rc" -eq 10 ]; then
+  [ "$FROM_HUB" -eq 1 ] && exit 10
+  exit 0
+elif [ "$rc" -ne 0 ]; then
+  exit 0
+fi
 if [ -n "$CHOSEN" ] && command -v wl-copy >/dev/null 2>&1; then
   COMBO="${CHOSEN%%  →*}"
   printf '%s' "$COMBO" | wl-copy || true

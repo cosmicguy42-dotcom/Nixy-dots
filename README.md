@@ -155,8 +155,7 @@ All live color files (`~/.config/quickshell/colors.json`, `~/.cache/theme/colors
 | Shortcut | Action |
 | :--- | :--- |
 | `Super + Return` / `Super + Alt + Return` | Launch Kitty terminal / Terminal in active window's CWD |
-| `Super + Space` | Compact `300px` NixOS Control Menu (`Apps / Style / Toggle / Capture / Setup / NixOS / System`) |
-| `Super + R` | Rofi application launcher (`drun`) |
+| `Super + Space` | Unified `300px × 6` NixOS Control Hub & App Launcher (`Right`/`Enter` = open/run, `Left` = back, `Esc` = close) |
 | `Super + W` / `Super + Shift + W` | Image-only horizontal filmstrip wallpaper changer |
 | `Super + Ctrl + Space` | Cycle next wallpaper (`swww` `0.4s` fade + `matugen`) |
 | `Super + Shift + T` | Theme switcher (`Matugen Dynamic` + 25 official Omarchy themes) |

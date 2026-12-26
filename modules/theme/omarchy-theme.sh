@@ -789,6 +789,10 @@ cmd_cycle() {
 }
 
 cmd_menu() {
+  local from_hub=0
+  if [ "${1:-}" = "--from-hub" ]; then
+    from_hub=1
+  fi
   ensure_session_env
 
   if ! command -v rofi >/dev/null 2>&1; then
@@ -796,7 +800,7 @@ cmd_menu() {
     exit 1
   fi
 
-  if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
+  if [ "$from_hub" -eq 0 ] && pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
     pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 || true
     exit 0
   fi
@@ -846,13 +850,23 @@ cmd_menu() {
     -selected-row "$cur_idx"
     -a "$cur_idx"
     -p "  Theme"
+    -kb-move-char-back "Control+b"
+    -kb-move-char-forward "Control+f"
+    -kb-accept-entry "Return,KP_Enter,Right"
+    -kb-custom-1 "Left"
   )
   if [ -f "$theme_rasi" ]; then
     rofi_args+=(-theme "$theme_rasi")
   fi
 
-  local chosen=""
-  chosen="$(printf '%s\n' "${entries[@]}" | rofi "${rofi_args[@]}")" || exit 0
+  local chosen="" rc=0
+  chosen="$(printf '%s\n' "${entries[@]}" | rofi "${rofi_args[@]}")" || rc=$?
+  if [ "$rc" -eq 10 ]; then
+    [ "$from_hub" -eq 1 ] && exit 10
+    exit 0
+  elif [ "$rc" -ne 0 ]; then
+    exit 0
+  fi
 
   if [[ "$chosen" =~ ^[0-9]+$ ]] && [ "$chosen" -ge 0 ] && [ "$chosen" -lt "${#slugs[@]}" ]; then
     cmd_set "${slugs[$chosen]}"
@@ -880,7 +894,7 @@ case "${1:-}" in
   set)     shift; cmd_set "$@" ;;
   next)    cmd_cycle 1 ;;
   prev)    cmd_cycle -1 ;;
-  menu)    cmd_menu ;;
+  menu)    shift; cmd_menu "$@" ;;
   -h|--help|help|"") usage ;;
   *)
     echo "omarchy-theme: unknown command '$1'" >&2

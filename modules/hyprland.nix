@@ -241,7 +241,6 @@ in
           "$mainMod, Return, exec, kitty"
           "$mainMod ALT, Return, exec, sh -c 'kitty --directory \"$(omarchy-cmd-terminal-cwd)\"'"
           "$mainMod, Space, exec, omarchy-menu"
-          "$mainMod, R, exec, pkill -x rofi || rofi -show drun"
           "$mainMod CTRL, O, exec, omarchy-menu --menu toggle"
           "$mainMod CTRL, C, exec, omarchy-menu --menu capture"
           "$mainMod, W, exec, omarchy-wallpaper menu"
@@ -344,7 +343,6 @@ in
   # Optional MangoWC parity reference snippet
   xdg.configFile."omarchy/mango-keybinds.conf".text = ''
     bind=SUPER,space,spawn,omarchy-menu
-    bind=SUPER,r,spawn_shell,pkill -x rofi || rofi -show drun
     bind=SUPER,q,killclient
     bind=SUPER,f,togglefloating
     bind=SUPER,e,spawn,pcmanfm-qt

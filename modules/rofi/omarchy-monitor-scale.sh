@@ -60,11 +60,14 @@ step_scale() {
 }
 
 menu_scale() {
-  if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
+  local from_hub=0
+  [ "${1:-}" = "--from-hub" ] && from_hub=1
+
+  if [ "$from_hub" -eq 0 ] && pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
     pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 || true
     exit 0
   fi
-  local _mon cur chosen
+  local _mon cur chosen rc=0
   IFS=$'\t' read -r _mon cur < <(get_current_scale)
   cur="$(normalize_scale "${cur:-1.2}")"
 
@@ -79,10 +82,22 @@ menu_scale() {
     fi
   done
 
-  local args=(-dmenu -i -no-custom -p "  Scale" -selected-row "$sel_idx")
+  local args=(
+    -dmenu -i -no-custom -p "  Scale" -selected-row "$sel_idx"
+    -kb-move-char-back "Control+b"
+    -kb-move-char-forward "Control+f"
+    -kb-accept-entry "Return,KP_Enter,Right"
+    -kb-custom-1 "Left"
+  )
   [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
 
-  chosen="$(printf '%s\n' "${lines[@]}" | rofi "${args[@]}")" || exit 0
+  chosen="$(printf '%s\n' "${lines[@]}" | rofi "${args[@]}")" || rc=$?
+  if [ "$rc" -eq 10 ]; then
+    [ "$from_hub" -eq 1 ] && exit 10
+    exit 0
+  elif [ "$rc" -ne 0 ]; then
+    exit 0
+  fi
   chosen="$(sed 's/^[●[:space:]]*//; s/x$//' <<<"$chosen")"
   [ -n "$chosen" ] && apply_scale "$chosen"
 }
@@ -91,7 +106,7 @@ case "${1:-current}" in
   up)      step_scale 1 ;;
   down)    step_scale -1 ;;
   set)     shift; apply_scale "${1:-1.2}" ;;
-  menu)    menu_scale ;;
+  menu)    shift; menu_scale "${1:-}" ;;
   current) get_current_scale | cut -f2 ;;
   *)
     echo "Usage: omarchy-monitor-scale {up|down|set <scale>|menu|current}" >&2

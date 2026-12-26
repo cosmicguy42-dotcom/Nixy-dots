@@ -129,11 +129,14 @@ cycle_profile() {
 }
 
 menu_profile() {
-  if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
+  local from_hub=0
+  [ "${1:-}" = "--from-hub" ] && from_hub=1
+
+  if [ "$from_hub" -eq 0 ] && pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
     pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 || true
     exit 0
   fi
-  local cur chosen
+  local cur chosen rc=0
   cur="$(detect_current)"
   local lines=() sel_idx=0 i p mark
   for i in "${!PROFILES[@]}"; do
@@ -146,10 +149,22 @@ menu_profile() {
     lines+=("${mark}  $(profile_icon "$p")  $(profile_label "$p")")
   done
 
-  local args=(-dmenu -i -no-custom -p "  Power" -selected-row "$sel_idx")
+  local args=(
+    -dmenu -i -no-custom -p "  Power" -selected-row "$sel_idx"
+    -kb-move-char-back "Control+b"
+    -kb-move-char-forward "Control+f"
+    -kb-accept-entry "Return,KP_Enter,Right"
+    -kb-custom-1 "Left"
+  )
   [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
 
-  chosen="$(printf '%s\n' "${lines[@]}" | rofi "${args[@]}")" || exit 0
+  chosen="$(printf '%s\n' "${lines[@]}" | rofi "${args[@]}")" || rc=$?
+  if [ "$rc" -eq 10 ]; then
+    [ "$from_hub" -eq 1 ] && exit 10
+    exit 0
+  elif [ "$rc" -ne 0 ]; then
+    exit 0
+  fi
   case "$chosen" in
     *"Power Saver"*) apply_profile "power-saver" ;;
     *"Performance"*) apply_profile "performance" ;;
@@ -172,7 +187,8 @@ case "${1:-status}" in
     cycle_profile
     ;;
   menu)
-    menu_profile
+    shift
+    menu_profile "${1:-}"
     ;;
   status|--status)
     cur="$(detect_current)"

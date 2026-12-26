@@ -144,24 +144,43 @@ emoji_catalog() {
 EOF
 }
 
+FROM_HUB=0
+if [ "${1:-}" = "--from-hub" ]; then
+  FROM_HUB=1
+  shift
+fi
+
 if [ "${1:-}" = "--list" ]; then
   emoji_catalog
   exit 0
 fi
 
-if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
+if [ "$FROM_HUB" -eq 0 ] && pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
   pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 || true
   exit 0
 fi
 
-if command -v rofimoji >/dev/null 2>&1; then
+if [ "$FROM_HUB" -eq 0 ] && command -v rofimoji >/dev/null 2>&1; then
   exec rofimoji --action copy
 fi
 
-args=(-dmenu -i -no-custom -p "  Emoji")
+args=(
+  -dmenu -i -no-custom -p "  Emoji"
+  -kb-move-char-back "Control+b"
+  -kb-move-char-forward "Control+f"
+  -kb-accept-entry "Return,KP_Enter,Right"
+  -kb-custom-1 "Left"
+)
 [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
 
-CHOSEN="$(emoji_catalog | rofi "${args[@]}")" || exit 0
+rc=0
+CHOSEN="$(emoji_catalog | rofi "${args[@]}")" || rc=$?
+if [ "$rc" -eq 10 ]; then
+  [ "$FROM_HUB" -eq 1 ] && exit 10
+  exit 0
+elif [ "$rc" -ne 0 ]; then
+  exit 0
+fi
 [ -n "$CHOSEN" ] || exit 0
 
 GLYPH="${CHOSEN%% *}"

@@ -52,18 +52,33 @@ case "${1:-menu}" in
     run_in_tui "System Generations" "nixos-rebuild list-generations"
     ;;
   menu)
-    if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
+    from_hub=0
+    [ "${2:-}" = "--from-hub" ] && from_hub=1
+    if [ "$from_hub" -eq 0 ] && pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
       pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 || true
       exit 0
     fi
-    args=(-dmenu -i -no-custom -p "  NixOS")
+    args=(
+      -dmenu -i -no-custom -p "  NixOS"
+      -kb-move-char-back "Control+b"
+      -kb-move-char-forward "Control+f"
+      -kb-accept-entry "Return,KP_Enter,Right"
+      -kb-custom-1 "Left"
+    )
     [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
+    rc=0
     choice="$(printf '%s\n' \
       "  Rebuild Switch" \
       "󰚰  Update Flake & Switch" \
       "󰕌  Rollback Generation" \
       "󰃢  Garbage Collect" \
-      "󰋚  List Generations" | rofi "${args[@]}")" || exit 0
+      "󰋚  List Generations" | rofi "${args[@]}")" || rc=$?
+    if [ "$rc" -eq 10 ]; then
+      [ "$from_hub" -eq 1 ] && exit 10
+      exit 0
+    elif [ "$rc" -ne 0 ]; then
+      exit 0
+    fi
     case "$choice" in
       *"Rebuild"*)     exec "$0" rebuild ;;
       *"Update"*)      exec "$0" update ;;
