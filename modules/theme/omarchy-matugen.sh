@@ -122,21 +122,35 @@ enrich_palette_json() {
         ($a[2] * (1 - t) + $b[2] * t)
       ]);
 
+    def lum(h):
+      hex_to_rgb(h) as $c |
+      (0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2]);
+
     .name = "matugen" |
     .display_name = $disp |
     .neovim_colorscheme = "matugen" |
     (if .variant == "light" then
-      .bg          = mix(.bg; .accent; 0.08) |
-      .bg_alt      = mix(.bg_alt; .accent; 0.12) |
+      .bg          = mix(.bg; .accent; 0.06) |
+      .bg_alt      = mix(.bg_alt; .accent; 0.10) |
       .surface     = mix(.surface; .accent; 0.14) |
-      .surface_alt = mix(.surface_alt; .accent; 0.18) |
-      .fg          = mix(.fg; .accent; 0.14)
+      .surface_alt = mix(.surface_alt; .accent_alt; 0.20) |
+      .border      = mix(.border; .accent; 0.24) |
+      .overlay     = mix(.overlay; .accent; 0.32) |
+      (if lum(.overlay) > (lum(.surface_alt) - 18) then
+        .overlay = mix(.surface_alt; mix(.accent; "#000000"; 0.35); 0.34)
+      else . end) |
+      .fg          = mix(.fg; .accent; 0.12)
     else
-      .bg          = mix(.bg; .accent; 0.18) |
-      .bg_alt      = mix(.bg_alt; .accent; 0.12) |
-      .surface     = mix(.surface; .accent; 0.22) |
+      .bg_alt      = mix(.bg_alt; .accent; 0.08) |
+      .bg          = mix(.bg; .accent; 0.12) |
+      .surface     = mix(.surface; .accent; 0.18) |
       .surface_alt = mix(.surface_alt; .accent_alt; 0.24) |
-      .fg          = mix(.fg; .accent; 0.18)
+      .border      = mix(.border; .accent; 0.26) |
+      .overlay     = mix(.overlay; .accent; 0.38) |
+      (if lum(.overlay) < (lum(.surface_alt) + 18) then
+        .overlay = mix(.surface_alt; mix(.accent; "#ffffff"; 0.35); 0.34)
+      else . end) |
+      .fg          = mix(.fg; .accent; 0.16)
     end)
   ' "$json_file"
 }
@@ -159,9 +173,9 @@ fallback_extract_json() {
     dom="$("$magick_bin" "$img" -resize 32x32\! -modulate 115,150,100 -colors 4 -unique-colors txt:- 2>/dev/null | grep -oE '#[0-9A-Fa-f]{6}' | tail -n 1 | tr '[:upper:]' '[:lower:]' || echo '#7aa2f7')"
     [ -n "$dom" ] || dom="#7aa2f7"
   fi
-  local base_bg="#121318" base_fg="#e4e6ef" base_surf="#1f2028" base_ov="#383a47" base_mut="#686c7d" base_brd="#323544" tflav="mocha"
+  local base_bg="#121318" base_fg="#e4e6ef" base_surf="#222530" base_surf_alt="#323748" base_ov="#565e78" base_mut="#686c7d" base_brd="#444a5e" tflav="mocha"
   if [ "$mode" = "light" ]; then
-    base_bg="#f6f5f0"; base_fg="#1c1e26"; base_surf="#e6e5de"; base_ov="#c9c8bf"; base_mut="#767882"; base_brd="#c5c4bc"; tflav="latte"
+    base_bg="#f6f5f0"; base_fg="#1c1e26"; base_surf="#e8e7e0"; base_surf_alt="#dad8cf"; base_ov="#bcb9ad"; base_mut="#767882"; base_brd="#c5c4bc"; tflav="latte"
   fi
   jq -n \
     --arg disp "Dynamic (${wall_label})" \
@@ -169,6 +183,7 @@ fallback_extract_json() {
     --arg tf "$tflav" \
     --arg bg "$base_bg" \
     --arg surf "$base_surf" \
+    --arg surf_alt "$base_surf_alt" \
     --arg ov "$base_ov" \
     --arg fg "$base_fg" \
     --arg mut "$base_mut" \
@@ -183,7 +198,7 @@ fallback_extract_json() {
       bg: $bg,
       bg_alt: $bg,
       surface: $surf,
-      surface_alt: $surf,
+      surface_alt: $surf_alt,
       overlay: $ov,
       fg: $fg,
       fg_dim: $fg,

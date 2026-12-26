@@ -599,10 +599,46 @@ function M.read_omarchy_colors(custom_path)
 end
 
 -- ---------------------------------------------------------------------------
--- Core Colorscheme Application & UI Refresh
+-- Core Colorscheme Application, Visual Contrast Guard & UI Refresh
 -- ---------------------------------------------------------------------------
 
+---Post-ColorScheme guard ensuring `Visual` and `VisualNOS` always have unmistakable
+---contrast against `Normal.bg` and `CursorLine.bg` across ALL plugin & dynamic themes.
+function M.ensure_visual_highlight()
+  local is_light = vim.o.background == "light"
+  local normal_bg = hl_color({ "Normal", "NormalFloat" }, "bg", is_light and "#eff1f5" or "#1a1b26")
+  local normal_fg = hl_color({ "Normal", "NormalFloat" }, "fg", is_light and "#4c4f69" or "#c0caf5")
+  local cursorline_bg = hl_color({ "CursorLine" }, "bg", nil)
+  local accent = hl_color({ "Function", "Special", "Directory", "Identifier" }, "fg", is_light and "#1e66f5" or "#7aa2f7")
+
+  local ok_vis, vis = pcall(vim.api.nvim_get_hl, 0, { name = "Visual", link = false })
+  vis = ok_vis and vis or {}
+
+  -- Respect explicit reverse-video Visual highlights if a classic colorscheme uses reverse=true
+  if vis.reverse then
+    return
+  end
+
+  local vis_bg = int_to_hex(vis.bg)
+  local needs_boost = (not vis_bg)
+    or (omarchy_palettes.rgb_distance(vis_bg, normal_bg) < 42)
+    or (omarchy_palettes.lum_distance(vis_bg, normal_bg) < 24)
+    or (cursorline_bg ~= nil and omarchy_palettes.rgb_distance(vis_bg, cursorline_bg) < 26)
+
+  if needs_boost then
+    local boosted_bg = omarchy_palettes.compute_visual_bg(normal_bg, cursorline_bg, accent, is_light)
+    local updated = vim.tbl_extend("force", vis, { bg = boosted_bg })
+    if omarchy_palettes.lum_distance(normal_fg, boosted_bg) < 65 and not updated.fg then
+      updated.fg = omarchy_palettes.luminance(boosted_bg) > 138 and "#11131a" or "#f5f7ff"
+    end
+    vim.api.nvim_set_hl(0, "Visual", updated)
+    vim.api.nvim_set_hl(0, "VisualNOS", updated)
+  end
+end
+
 local function refresh_ui_components()
+  pcall(M.ensure_visual_highlight)
+
   if package.loaded["bufferline"] then
     pcall(function()
       if type(_G.nvim_bufferline) == "function" then
@@ -816,6 +852,15 @@ end
 -- ---------------------------------------------------------------------------
 
 function M.setup()
+  local visual_guard_group = vim.api.nvim_create_augroup("nixos_visual_contrast_guard", { clear = true })
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = visual_guard_group,
+    desc = "Ensure Visual selection highlight always has clear contrast against Normal and CursorLine",
+    callback = function()
+      pcall(M.ensure_visual_highlight)
+    end,
+  })
+
   local saved = M.load_saved_state()
   if saved.mode == "manual" and saved.colorscheme then
     M.state.mode = "manual"

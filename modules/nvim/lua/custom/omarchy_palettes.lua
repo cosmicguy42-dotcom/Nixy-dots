@@ -1,7 +1,9 @@
 -- ============================================================================
 -- Official Upstream Omarchy 24-Key Palette Engine & Built-in Fallbacks
 -- Supports dynamic `matugen` palettes, `~/.config/themes/<slug>/colors.json`,
--- and all 13 palette-driven official Omarchy themes standalone.
+-- and all 13 palette-driven official Omarchy themes standalone with guaranteed
+-- high-contrast `Visual`, `Search`, `PmenuSel`, `SnacksPicker`, & `LspReference`
+-- highlights even when upstream/matugen `overlay` is low-contrast.
 -- ============================================================================
 
 local M = {}
@@ -325,7 +327,7 @@ M.builtin = {
   },
 }
 
-local function hex_to_rgb(hex)
+function M.hex_to_rgb(hex)
   hex = tostring(hex or "#000000"):gsub("#", "")
   if #hex ~= 6 then
     return 26, 27, 38
@@ -333,22 +335,42 @@ local function hex_to_rgb(hex)
   return tonumber(hex:sub(1, 2), 16) or 0, tonumber(hex:sub(3, 4), 16) or 0, tonumber(hex:sub(5, 6), 16) or 0
 end
 
-local function rgb_to_hex(r, g, b)
+function M.rgb_to_hex(r, g, b)
   local function clamp(v)
     return math.max(0, math.min(255, math.floor(v + 0.5)))
   end
   return string.format("#%02x%02x%02x", clamp(r), clamp(g), clamp(b))
 end
 
-local function shift_hex(hex, delta)
-  local r, g, b = hex_to_rgb(hex)
-  return rgb_to_hex(r + delta, g + delta, b + delta)
+function M.shift_hex(hex, delta)
+  local r, g, b = M.hex_to_rgb(hex)
+  return M.rgb_to_hex(r + delta, g + delta, b + delta)
 end
 
-local function blend_hex(fg_hex, bg_hex, alpha)
-  local r1, g1, b1 = hex_to_rgb(fg_hex)
-  local r2, g2, b2 = hex_to_rgb(bg_hex)
-  return rgb_to_hex(r1 * alpha + r2 * (1 - alpha), g1 * alpha + g2 * (1 - alpha), b1 * alpha + b2 * (1 - alpha))
+function M.blend_hex(fg_hex, bg_hex, alpha)
+  local r1, g1, b1 = M.hex_to_rgb(fg_hex)
+  local r2, g2, b2 = M.hex_to_rgb(bg_hex)
+  return M.rgb_to_hex(r1 * alpha + r2 * (1 - alpha), g1 * alpha + g2 * (1 - alpha), b1 * alpha + b2 * (1 - alpha))
+end
+
+function M.luminance(hex)
+  local r, g, b = M.hex_to_rgb(hex)
+  return 0.299 * r + 0.587 * g + 0.114 * b
+end
+
+function M.rgb_distance(hex_a, hex_b)
+  local r1, g1, b1 = M.hex_to_rgb(hex_a)
+  local r2, g2, b2 = M.hex_to_rgb(hex_b)
+  local dr, dg, db = r1 - r2, g1 - g2, b1 - b2
+  return math.sqrt(dr * dr + dg * dg + db * db)
+end
+
+function M.lum_distance(hex_a, hex_b)
+  return math.abs(M.luminance(hex_a) - M.luminance(hex_b))
+end
+
+local function contrast_fg_on(bg_hex, dark_fg, light_fg)
+  return M.luminance(bg_hex) > 138 and (dark_fg or "#11131a") or (light_fg or "#f5f7ff")
 end
 
 local function is_hex(s)
@@ -379,34 +401,84 @@ local function read_json_file(path)
   return nil
 end
 
+---Computes a guaranteed high-contrast Visual selection background that stands out
+---unmistakably from BOTH `bg` (Euclidean RGB delta >= 64, luminance delta >= 38)
+---AND `cursorline_bg` (Euclidean RGB delta >= 38, luminance delta >= 22), while
+---keeping normal syntax colors crisp inside the selection.
+function M.compute_visual_bg(bg, cursorline_bg, accent, is_light)
+  local pole = is_light and "#000000" or "#ffffff"
+  -- Tint pole with accent so even low-saturation themes get a pleasant cohesive selection hue
+  local target = M.blend_hex(accent, pole, 0.60)
+  local cand = M.blend_hex(accent, bg, is_light and 0.32 or 0.38)
+
+  for _ = 1, 16 do
+    local d_bg_rgb = M.rgb_distance(cand, bg)
+    local d_bg_lum = M.lum_distance(cand, bg)
+    local d_cl_rgb = cursorline_bg and M.rgb_distance(cand, cursorline_bg) or 999
+    local d_cl_lum = cursorline_bg and M.lum_distance(cand, cursorline_bg) or 999
+
+    if d_bg_rgb >= 68 and d_bg_lum >= 42 and d_cl_rgb >= 42 and d_cl_lum >= 26 then
+      break
+    end
+    cand = M.blend_hex(target, cand, 0.22)
+  end
+
+  return cand
+end
+
 function M.normalize_palette(raw)
   raw = raw or {}
   local bg = is_hex(raw.bg) and raw.bg or "#1a1b26"
-  local r, g, b = hex_to_rgb(bg)
-  local lum = 0.299 * r + 0.587 * g + 0.114 * b
+  local lum = M.luminance(bg)
   local variant = (raw.variant == "light" or raw.variant == "dark") and raw.variant or (lum > 140 and "light" or "dark")
   local is_light = variant == "light"
 
   local fg = is_hex(raw.fg) and raw.fg or (is_light and "#1e1e2e" or "#c0caf5")
-  local surface = is_hex(raw.surface) and raw.surface or shift_hex(bg, is_light and -12 or 12)
-  local muted = is_hex(raw.muted) and raw.muted or blend_hex(fg, bg, 0.48)
+  local surface = is_hex(raw.surface) and raw.surface or M.shift_hex(bg, is_light and -12 or 14)
+  local muted = is_hex(raw.muted) and raw.muted or M.blend_hex(fg, bg, 0.48)
   local accent = is_hex(raw.accent) and raw.accent or "#7aa2f7"
-  local accent_alt = is_hex(raw.accent_alt) and raw.accent_alt or blend_hex(accent, "#cba6f7", 0.5)
+  local accent_alt = is_hex(raw.accent_alt) and raw.accent_alt or M.blend_hex(accent, "#cba6f7", 0.5)
   local urgent = is_hex(raw.urgent) and raw.urgent or (is_hex(raw.red) and raw.red or "#f7768e")
 
-  local bg_alt = is_hex(raw.bg_alt) and raw.bg_alt or shift_hex(bg, is_light and -6 or -5)
-  local surface_alt = is_hex(raw.surface_alt) and raw.surface_alt or blend_hex(fg, surface, 0.10)
-  local overlay = is_hex(raw.overlay) and raw.overlay or blend_hex(accent, bg, is_light and 0.20 or 0.26)
-  local fg_dim = is_hex(raw.fg_dim) and raw.fg_dim or blend_hex(fg, muted, 0.72)
-  local border = is_hex(raw.border) and raw.border or blend_hex(accent, surface, 0.38)
+  local bg_alt = is_hex(raw.bg_alt) and raw.bg_alt or M.shift_hex(bg, is_light and -6 or -6)
+  local surface_alt = is_hex(raw.surface_alt) and raw.surface_alt or M.blend_hex(fg, surface, 0.12)
+
+  -- Subtle cursorline (~8-10% step from bg) so CursorLine never competes with Visual!
+  local cursorline = M.blend_hex(fg, bg, is_light and 0.06 or 0.08)
+
+  -- High-contrast Visual selection background (NEVER raw `overlay`!)
+  local visual = M.compute_visual_bg(bg, cursorline, accent, is_light)
+
+  -- Distinct active list/menu selection row & LSP word-reference highlight
+  local select_row = M.blend_hex(accent, surface, is_light and 0.24 or 0.28)
+  if M.rgb_distance(select_row, surface) < 34 then
+    select_row = M.shift_hex(surface, is_light and -24 or 24)
+  end
+
+  local lsp_ref = M.blend_hex(accent, bg, is_light and 0.18 or 0.22)
+  if M.rgb_distance(lsp_ref, bg) < 34 then
+    lsp_ref = M.shift_hex(bg, is_light and -22 or 22)
+  end
+
+  -- Guard `overlay` itself if raw `overlay` was broken/too close to `bg` (e.g. #353437 on #31333b)
+  local overlay = is_hex(raw.overlay) and raw.overlay or visual
+  if M.rgb_distance(overlay, bg) < 42 then
+    overlay = M.blend_hex(fg, surface_alt, 0.18)
+  end
+
+  local fg_dim = is_hex(raw.fg_dim) and raw.fg_dim or M.blend_hex(fg, muted, 0.72)
+  local border = is_hex(raw.border) and raw.border or M.blend_hex(accent, surface, 0.38)
+  if M.rgb_distance(border, bg) < 24 then
+    border = M.blend_hex(fg, bg, 0.28)
+  end
 
   local red = is_hex(raw.red) and raw.red or urgent
-  local green = is_hex(raw.green) and raw.green or blend_hex(accent, is_light and "#40a02b" or "#9ece6a", 0.35)
-  local yellow = is_hex(raw.yellow) and raw.yellow or blend_hex(accent_alt, is_light and "#df8e1d" or "#e0af68", 0.35)
+  local green = is_hex(raw.green) and raw.green or M.blend_hex(accent, is_light and "#40a02b" or "#9ece6a", 0.35)
+  local yellow = is_hex(raw.yellow) and raw.yellow or M.blend_hex(accent_alt, is_light and "#df8e1d" or "#e0af68", 0.35)
   local blue = is_hex(raw.blue) and raw.blue or accent
   local magenta = is_hex(raw.magenta) and raw.magenta or accent_alt
-  local cyan = is_hex(raw.cyan) and raw.cyan or blend_hex(accent, green, 0.50)
-  local orange = is_hex(raw.orange) and raw.orange or blend_hex(urgent, yellow, 0.55)
+  local cyan = is_hex(raw.cyan) and raw.cyan or M.blend_hex(accent, green, 0.50)
+  local orange = is_hex(raw.orange) and raw.orange or M.blend_hex(urgent, yellow, 0.55)
 
   return {
     variant = variant,
@@ -415,6 +487,10 @@ function M.normalize_palette(raw)
     surface = surface,
     surface_alt = surface_alt,
     overlay = overlay,
+    cursorline = cursorline,
+    visual = visual,
+    select_row = select_row,
+    lsp_ref = lsp_ref,
     fg = fg,
     fg_dim = fg_dim,
     muted = muted,
@@ -462,13 +538,11 @@ function M.read_active_colors_json()
 end
 
 function M.load_slug_palette(slug)
-  -- 1. If active colors.json already carries this exact slug's hex palette, use it
   local active = M.read_active_colors_json()
   if active and active.name == slug then
     return active
   end
 
-  -- 2. Check `~/.config/themes/<slug>/colors.json` and `~/.config/omarchy/themes/<slug>/colors.json`
   local disk_paths = {
     home .. "/.config/themes/" .. slug .. "/colors.json",
     home .. "/.config/omarchy/themes/" .. slug .. "/colors.json",
@@ -480,7 +554,6 @@ function M.load_slug_palette(slug)
     end
   end
 
-  -- 3. Built-in exact 24-key upstream Omarchy fallback
   return M.builtin[slug]
 end
 
@@ -498,15 +571,26 @@ function M.render_highlights(raw_palette, colors_name)
     vim.api.nvim_set_hl(0, group, opts)
   end
 
+  local accent_fg = contrast_fg_on(c.accent, "#11131a", "#f5f7ff")
+  local yellow_fg = contrast_fg_on(c.yellow, "#11131a", "#f5f7ff")
+  local orange_fg = contrast_fg_on(c.orange, "#11131a", "#f5f7ff")
+  local red_fg = contrast_fg_on(c.red, "#11131a", "#f5f7ff")
+
+  -- Only override Visual fg if Visual bg approaches mid-luminance where syntax fg might clash
+  local visual_opts = { bg = c.visual }
+  if M.lum_distance(c.fg, c.visual) < 65 then
+    visual_opts.fg = contrast_fg_on(c.visual, "#11131a", "#f5f7ff")
+  end
+
   -- Core Editor UI
   hl("Normal", { fg = c.fg, bg = c.bg })
   hl("NormalNC", { fg = c.fg_dim, bg = c.bg })
   hl("NormalFloat", { fg = c.fg, bg = c.surface })
   hl("FloatBorder", { fg = c.border, bg = c.surface })
-  hl("FloatTitle", { fg = c.bg, bg = c.accent, bold = true })
-  hl("Cursor", { fg = c.bg, bg = c.accent })
-  hl("CursorLine", { bg = c.surface })
-  hl("CursorColumn", { bg = c.surface })
+  hl("FloatTitle", { fg = accent_fg, bg = c.accent, bold = true })
+  hl("Cursor", { fg = accent_fg, bg = c.accent })
+  hl("CursorLine", { bg = c.cursorline })
+  hl("CursorColumn", { bg = c.cursorline })
   hl("CursorLineNr", { fg = c.accent, bold = true })
   hl("LineNr", { fg = c.muted })
   hl("LineNrAbove", { fg = c.muted })
@@ -514,11 +598,13 @@ function M.render_highlights(raw_palette, colors_name)
   hl("SignColumn", { fg = c.muted, bg = c.bg })
   hl("EndOfBuffer", { fg = c.bg, bg = c.bg })
   hl("ColorColumn", { bg = c.surface })
-  hl("Visual", { bg = c.overlay })
-  hl("Search", { fg = c.bg, bg = c.yellow, bold = true })
-  hl("IncSearch", { fg = c.bg, bg = c.orange, bold = true })
-  hl("CurSearch", { fg = c.bg, bg = c.accent, bold = true })
-  hl("MatchParen", { fg = c.accent, bg = c.surface_alt, bold = true })
+  hl("Visual", visual_opts)
+  hl("VisualNOS", visual_opts)
+  hl("Search", { fg = yellow_fg, bg = c.yellow, bold = true })
+  hl("IncSearch", { fg = orange_fg, bg = c.orange, bold = true })
+  hl("CurSearch", { fg = accent_fg, bg = c.accent, bold = true })
+  hl("Substitute", { fg = red_fg, bg = c.red, bold = true })
+  hl("MatchParen", { fg = c.accent, bg = c.select_row, bold = true })
   hl("VertSplit", { fg = c.border })
   hl("WinSeparator", { fg = c.border })
   hl("StatusLine", { fg = c.fg, bg = c.surface })
@@ -529,7 +615,7 @@ function M.render_highlights(raw_palette, colors_name)
   hl("WinBar", { fg = c.fg_dim, bg = c.bg })
   hl("WinBarNC", { fg = c.muted, bg = c.bg })
   hl("Pmenu", { fg = c.fg, bg = c.surface })
-  hl("PmenuSel", { fg = c.bg, bg = c.accent, bold = true })
+  hl("PmenuSel", { fg = accent_fg, bg = c.accent, bold = true })
   hl("PmenuSbar", { bg = c.surface_alt })
   hl("PmenuThumb", { bg = c.muted })
   hl("Folded", { fg = c.fg_dim, bg = c.surface })
@@ -544,6 +630,14 @@ function M.render_highlights(raw_palette, colors_name)
   hl("MoreMsg", { fg = c.green })
   hl("Question", { fg = c.cyan })
   hl("Conceal", { fg = c.muted })
+
+  -- LSP References & Word Illumination (never low-contrast raw overlay)
+  hl("LspReferenceText", { bg = c.lsp_ref, bold = true })
+  hl("LspReferenceRead", { bg = c.lsp_ref, bold = true })
+  hl("LspReferenceWrite", { bg = c.lsp_ref, underline = true, bold = true })
+  hl("IlluminatedWordText", { link = "LspReferenceText" })
+  hl("IlluminatedWordRead", { link = "LspReferenceRead" })
+  hl("IlluminatedWordWrite", { link = "LspReferenceWrite" })
 
   -- Standard Syntax & Treesitter
   hl("Comment", { fg = c.muted, italic = true })
@@ -573,7 +667,7 @@ function M.render_highlights(raw_palette, colors_name)
   hl("Special", { fg = c.cyan })
   hl("Delimiter", { fg = c.fg_dim })
   hl("Underlined", { underline = true })
-  hl("Todo", { fg = c.bg, bg = c.yellow, bold = true })
+  hl("Todo", { fg = yellow_fg, bg = c.yellow, bold = true })
   hl("Error", { fg = c.urgent })
 
   hl("@variable", { fg = c.fg })
@@ -613,24 +707,27 @@ function M.render_highlights(raw_palette, colors_name)
   hl("DiagnosticUnderlineInfo", { undercurl = true, sp = c.cyan })
   hl("DiagnosticUnderlineHint", { undercurl = true, sp = c.accent_alt })
 
-  hl("DiffAdd", { bg = c.surface })
-  hl("DiffChange", { bg = c.surface_alt })
-  hl("DiffDelete", { fg = c.red, bg = c.bg_alt })
-  hl("DiffText", { bg = c.overlay })
+  hl("DiffAdd", { bg = M.blend_hex(c.green, c.bg, 0.18) })
+  hl("DiffChange", { bg = M.blend_hex(c.blue, c.bg, 0.16) })
+  hl("DiffDelete", { fg = c.red, bg = M.blend_hex(c.red, c.bg, 0.16) })
+  hl("DiffText", { bg = c.visual, bold = true })
   hl("GitSignsAdd", { fg = c.green })
   hl("GitSignsChange", { fg = c.yellow })
   hl("GitSignsDelete", { fg = c.red })
 
-  -- Snacks Dashboard, Neo-tree, Telescope, WhichKey, Noice, BlinkCmp
+  -- Snacks Dashboard & Picker, Neo-tree, Telescope, WhichKey, Noice, BlinkCmp
   hl("SnacksDashboardHeader", { fg = c.accent, bold = true })
   hl("SnacksDashboardIcon", { fg = c.accent })
   hl("SnacksDashboardKey", { fg = c.accent_alt, bold = true })
   hl("SnacksDashboardDesc", { fg = c.fg_dim })
   hl("SnacksDashboardFooter", { fg = c.muted, italic = true })
   hl("SnacksDashboardSpecial", { fg = c.accent, bold = true })
+  hl("SnacksPickerListCursorLine", { bg = c.select_row, bold = true })
+  hl("SnacksPickerPreviewCursorLine", { bg = c.select_row, bold = true })
 
   hl("NeoTreeNormal", { fg = c.fg_dim, bg = c.bg_alt })
   hl("NeoTreeNormalNC", { fg = c.fg_dim, bg = c.bg_alt })
+  hl("NeoTreeCursorLine", { bg = c.select_row, bold = true })
   hl("NeoTreeWinSeparator", { fg = c.border, bg = c.bg_alt })
   hl("NeoTreeDirectoryName", { fg = c.accent })
   hl("NeoTreeDirectoryIcon", { fg = c.accent })
@@ -643,8 +740,9 @@ function M.render_highlights(raw_palette, colors_name)
   hl("TelescopeBorder", { fg = c.border, bg = c.bg_alt })
   hl("TelescopePromptNormal", { fg = c.fg, bg = c.surface })
   hl("TelescopePromptBorder", { fg = c.surface, bg = c.surface })
-  hl("TelescopePromptTitle", { fg = c.bg, bg = c.accent, bold = true })
-  hl("TelescopeSelection", { fg = c.fg, bg = c.surface_alt, bold = true })
+  hl("TelescopePromptTitle", { fg = accent_fg, bg = c.accent, bold = true })
+  hl("TelescopeSelection", { fg = c.fg, bg = c.select_row, bold = true })
+  hl("TelescopeSelectionCaret", { fg = c.accent, bg = c.select_row, bold = true })
   hl("TelescopeMatching", { fg = c.accent, bold = true })
 
   hl("WhichKey", { fg = c.accent, bold = true })
@@ -654,7 +752,7 @@ function M.render_highlights(raw_palette, colors_name)
   hl("NoiceCmdlineIcon", { fg = c.accent })
   hl("BlinkCmpMenu", { fg = c.fg, bg = c.surface })
   hl("BlinkCmpMenuBorder", { fg = c.border, bg = c.surface })
-  hl("BlinkCmpMenuSelection", { fg = c.bg, bg = c.accent, bold = true })
+  hl("BlinkCmpMenuSelection", { fg = accent_fg, bg = c.accent, bold = true })
   hl("BufferLineFill", { bg = c.bg_alt })
 
   -- Embedded Terminal ANSI Palette
