@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("afterglow")
+require("custom.omarchy_palettes").apply("afterglow")

@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("hackerman")
+require("custom.omarchy_palettes").apply("hackerman")

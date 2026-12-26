@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("miasma")
+require("custom.omarchy_palettes").apply("miasma")

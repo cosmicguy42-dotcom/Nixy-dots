@@ -1,68 +1,9 @@
-/**
- * Image-Only Horizontal Filmstrip Wallpaper Switcher — Rofi Fallback
- * Zero text labels, zero inputbar, sharp 0px corners, single horizontal row.
- **/
-
-configuration {
-    show-icons:                 true;
-}
-
+configuration { show-icons: true; }
 @import "~/.config/current-theme/rofi.rasi"
-
-* {
-    background-color:           transparent;
-}
-
-window {
-    transparency:               "real";
-    location:                   center;
-    anchor:                     center;
-    width:                      100%;
-    border:                     0px;
-    border-radius:              0px;
-    padding:                    18px 24px;
-    background-color:           rgba(0, 0, 0, 0.65);
-}
-
-mainbox {
-    spacing:                    0px;
-    padding:                    0px;
-    background-color:           transparent;
-    children:                   [ "listview" ];
-}
-
-listview {
-    layout:                     horizontal;
-    lines:                      1;
-    cycle:                      true;
-    dynamic:                    false;
-    scrollbar:                  false;
-    spacing:                    12px;
-    padding:                    0px;
-    background-color:           transparent;
-}
-
-element {
-    padding:                    0px;
-    border:                     1px solid;
-    border-color:               @border-col;
-    border-radius:              0px;
-    background-color:           #000000;
-    cursor:                     pointer;
-    children:                   [ "element-icon" ];
-}
-
-element selected.normal,
-element selected.active {
-    border:                     3px solid;
-    border-color:               @accent;
-    background-color:           #000000;
-}
-
-element-icon {
-    size:                       220px;
-    horizontal-align:           0.5;
-    vertical-align:             0.5;
-    border-radius:              0px;
-    cursor:                     inherit;
-}
+* { background-color: transparent; }
+window { transparency: "real"; location: center; anchor: center; width: 100%; border: 0px; border-radius: 0px; padding: 18px 24px; background-color: rgba(0, 0, 0, 0.65); }
+mainbox { spacing: 0px; padding: 0px; background-color: transparent; children: [ "listview" ]; }
+listview { layout: horizontal; lines: 1; cycle: true; dynamic: false; scrollbar: false; spacing: 12px; padding: 0px; background-color: transparent; }
+element { padding: 0px; border: 1px solid; border-color: @border-col; border-radius: 0px; background-color: #000000; cursor: pointer; children: [ "element-icon" ]; }
+element selected.normal, element selected.active { border: 3px solid; border-color: @accent; background-color: #000000; }
+element-icon { size: 220px; horizontal-align: 0.5; vertical-align: 0.5; border-radius: 0px; cursor: inherit; }

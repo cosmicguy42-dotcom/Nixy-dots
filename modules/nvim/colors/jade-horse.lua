@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("jade-horse")
+require("custom.omarchy_palettes").apply("jade-horse")

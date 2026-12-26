@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("starship")
+require("custom.omarchy_palettes").apply("starship")

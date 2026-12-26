@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("white")
+require("custom.omarchy_palettes").apply("white")

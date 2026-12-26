@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("last-horizon")
+require("custom.omarchy_palettes").apply("last-horizon")

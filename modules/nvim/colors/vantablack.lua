@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("vantablack")
+require("custom.omarchy_palettes").apply("vantablack")

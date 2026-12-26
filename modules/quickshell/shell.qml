@@ -1,5 +1,4 @@
 //@ pragma UseQApplication
-
 import QtQuick
 import Quickshell
 import "./components"
@@ -7,19 +6,10 @@ import "./components"
 ShellRoot {
     Variants {
         model: Quickshell.screens
-
-        delegate: BarWindow {
-            required property var modelData
-            screen: modelData
-        }
+        delegate: BarWindow { required property var modelData; screen: modelData }
     }
-
     Variants {
         model: Quickshell.screens
-
-        delegate: OsdOverlay {
-            required property var modelData
-            screen: modelData
-        }
+        delegate: OsdOverlay { required property var modelData; screen: modelData }
     }
 }

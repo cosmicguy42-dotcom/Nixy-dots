@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("anduril-bluechip")
+require("custom.omarchy_palettes").apply("anduril-bluechip")

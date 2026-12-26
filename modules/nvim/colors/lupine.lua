@@ -1,1 +1,1 @@
-require("custom.omarchy_palettes").apply_slug("lupine")
+require("custom.omarchy_palettes").apply("lupine")

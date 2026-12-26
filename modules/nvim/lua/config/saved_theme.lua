@@ -1,4 +1,4 @@
--- Persisted theme state managed by custom.theme_switcher (:ThemeSwitcher / <leader>th)
+-- Persisted theme state
 return {
   mode = "omarchy",
   theme = "omarchy",
