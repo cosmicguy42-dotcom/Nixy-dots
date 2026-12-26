@@ -8,10 +8,10 @@ AUTO_FILE="$STATE_DIR/auto-matugen"
 MODE_FILE="$STATE_DIR/matugen-mode"
 MATUGEN_CONF="$HOME/.config/matugen/config.toml"
 CANONICAL_ORDER=(
-  tokyo-night catppuccin catppuccin-latte rose-pine gruvbox everforest nord kanagawa
+  tokyo-night catppuccin catppuccin-latte rose-pine rose-pine-moon gruvbox everforest nord kanagawa
   matte-black osaka-jade ristretto flexoki-light afterglow anduril-bluechip ethereal
   hackerman jade-horse last-horizon lumon lupine miasma solitude starship vantablack white
-  chaos-theory
+  chaos-theory blueberry-dark
 )
 ensure_env() { export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || true

@@ -101,7 +101,7 @@ cp -f  /etc/nixos/config/XCompose       ~/.XCompose
 - **Unified Launcher (`Super + Space`)**: Single vertical **Rofi** hub (`230px × 10 lines`) with folder-tree navigation (`Right` / `Enter` to open or run, `Left` to go back, `Esc` to close) covering Apps, Themes, Toggles, Screen Capture, Setup, NixOS management, Clipboard, Emoji, and Keybindings.
 - **Dynamic Theming & Wallpaper Filmstrip**:
   - **Horizontal Wallpaper Filmstrip (`Super + W`)**: Image-only `16:9` strip over `~/Pictures/wallpaper` powered by `awww`/`swww`.
-  - **Live Palette Sync**: Automatic `matugen` wallpaper palette extraction plus **26 built-in themes** (`tokyo-night`, `catppuccin`, `gruvbox`, `rose-pine`, `kanagawa`, `nord`, `everforest`, `chaos-theory`, `ethereal`, `hackerman`, `matte-black`, etc.) updating the bar, WM borders, Kitty, Foot, Rofi, Btop, Dunst, and Neovim live.
+  - **Live Palette Sync**: Automatic `matugen` wallpaper palette extraction plus **28 built-in themes** (`tokyo-night`, `catppuccin`, `gruvbox`, `rose-pine`, `rose-pine-moon`, `kanagawa`, `nord`, `everforest`, `chaos-theory`, `blueberry-dark`, `ethereal`, `hackerman`, `matte-black`, etc.) updating the bar, WM borders, Kitty, Foot, Rofi, Btop, Dunst, and Neovim live.
 - **Editor & Terminal**: **LazyVim** with a centered NixOS start screen and NvChad-style live-preview theme switcher (`<leader>th`), **Kitty**, **Foot**, **Fish** + **Starship**, **Yazi**, and **Tmux** (`Alt + d` prefix, top slanted Catppuccin bar).
 
 ---
@@ -120,7 +120,7 @@ cp -f  /etc/nixos/config/XCompose       ~/.XCompose
 ├── apply-configs.sh           # Instantly applies /etc/nixos/config/* -> ~/.config/* (<1s)
 ├── sync-to-etc-nixos.sh       # Syncs a cloned repo into /etc/nixos preserving hardware config
 ├── config/                    # 1:1 human-readable mirror deployed to ~/.config/* as writable files
-│   ├── nvim/                  # LazyVim + NvChad theme switcher + 15 custom colorschemes
+│   ├── nvim/                  # LazyVim + NvChad theme switcher + 16 custom colorschemes
 │   ├── mango/                 # MangoWC config.conf & mango-helper.sh
 │   ├── hypr/                  # hyprland.conf, hypridle.conf, hyprlock.conf, hyprsunset.conf
 │   ├── niri/                  # Niri scrollable-tiling config.kdl
@@ -131,7 +131,7 @@ cp -f  /etc/nixos/config/XCompose       ~/.XCompose
 │   ├── quickshell/            # Quickshell bar & OSD QML components
 │   ├── waybar/                # Waybar config.jsonc & style.css
 │   ├── rofi/                  # Rofi launcher, hub, theme, wallpaper & powermenu configs
-│   ├── omarchy/               # 26 theme palettes (palettes.json) & QML wallpaper filmstrip
+│   ├── omarchy/               # 28 theme palettes (palettes.json) & QML wallpaper filmstrip
 │   ├── matugen/               # Matugen config.toml & color templates
 │   ├── btop/                  # btop.conf
 │   ├── dunst/                 # dunstrc
@@ -195,7 +195,7 @@ Because `/etc/nixos` is owned by your user account, you can edit files and run G
 | `Super + Alt + Return` | Open Kitty in the focused window's working directory |
 | `Super + W` | Horizontal wallpaper filmstrip (`h` / `l` or arrows, `Enter` apply) |
 | `Super + Ctrl + Space` | Cycle next wallpaper in `~/Pictures/wallpaper` |
-| `Super + Shift + T` | Theme switcher (`Dynamic` + 26 built-in themes) |
+| `Super + Shift + T` | Theme switcher (`Dynamic` + 28 built-in themes) |
 | `Super + B` / `Super + N` | Open LibreWolf / Open Spotify |
 | `Super + E` / `Super + Y` | Open `pcmanfm-qt` / Open `yazi` |
 | `Super + Q` | Close focused window |

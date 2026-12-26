@@ -25,8 +25,8 @@ local SPECS = {
   { "bamboo-light", "bamboo-light", "Bamboo Light", "light", "Omarchy" }, { "monokai-pro-ristretto", "monokai-pro-ristretto", "Monokai Pro Ristretto", "dark", "Omarchy" },
   { "monokai-pro", "monokai-pro", "Monokai Pro", "dark", "Omarchy" }, { "flexoki-dark", "flexoki-dark", "Flexoki Dark", "dark", "Flexoki" },
   { "flexoki-light", "flexoki-light", "Flexoki Light", "light", "Flexoki" }, { "afterglow", "afterglow", "Afterglow", "dark", "Omarchy" },
-  { "anduril-bluechip", "anduril-bluechip", "Anduril Bluechip", "dark", "Omarchy" }, { "chaos-theory", "chaos-theory", "Chaos Theory", "dark", "Omarchy" },
-  { "ethereal", "ethereal", "Ethereal", "dark", "Omarchy" },
+  { "anduril-bluechip", "anduril-bluechip", "Anduril Bluechip", "dark", "Omarchy" }, { "blueberry-dark", "blueberry-dark", "Blueberry Dark", "dark", "Omarchy" },
+  { "chaos-theory", "chaos-theory", "Chaos Theory", "dark", "Omarchy" }, { "ethereal", "ethereal", "Ethereal", "dark", "Omarchy" },
   { "hackerman", "hackerman", "Hackerman", "dark", "Omarchy" }, { "jade-horse", "jade-horse", "Jade Horse", "dark", "Omarchy" },
   { "last-horizon", "last-horizon", "Last Horizon", "dark", "Omarchy" }, { "lumon", "lumon", "Lumon", "dark", "Omarchy" },
   { "lupine", "lupine", "Lupine", "light", "Omarchy" }, { "miasma", "miasma", "Miasma", "dark", "Omarchy" },
@@ -45,7 +45,7 @@ for _, s in ipairs(SPECS) do
   local e = { id = s[1], name = s[2], colorscheme = s[2], label = s[3], background = s[4], family = s[5], icon = s[6] or (s[4] == "light" and "" or "") }
   M.themes[#M.themes + 1], M.slug_to_theme[e.id], known_cs[e.colorscheme] = e, { colorscheme = e.colorscheme, background = e.background }, true
 end
-for a, t in pairs({ dynamic = "matugen", ["tokyo-night"] = "tokyonight-night", tokyonight = "tokyonight-night", catppuccin = "catppuccin-mocha", ["gruvbox-dark"] = "gruvbox", kanagawa = "kanagawa-wave", ["matte-black"] = "oxocarbon", ["osaka-jade"] = "bamboo", ristretto = "monokai-pro-ristretto", ["monokai-pro"] = "monokai-pro-ristretto", flexoki = "flexoki-dark", chaos_theory = "chaos-theory" }) do
+for a, t in pairs({ dynamic = "matugen", ["tokyo-night"] = "tokyonight-night", tokyonight = "tokyonight-night", catppuccin = "catppuccin-mocha", ["gruvbox-dark"] = "gruvbox", kanagawa = "kanagawa-wave", ["matte-black"] = "oxocarbon", ["osaka-jade"] = "bamboo", ristretto = "monokai-pro-ristretto", ["monokai-pro"] = "monokai-pro-ristretto", flexoki = "flexoki-dark", chaos_theory = "chaos-theory", blueberry_dark = "blueberry-dark", rose_pine_moon = "rose-pine-moon" }) do
   M.slug_to_theme[a] = M.slug_to_theme[t]
 end
 

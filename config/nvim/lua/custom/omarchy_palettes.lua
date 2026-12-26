@@ -2,7 +2,7 @@
 -- Reads `~/.config/omarchy/palettes.json` via `vim.json.decode` + active `colors.json`.
 local M, uv = {}, vim.uv or vim.loop
 local home = (uv.os_homedir and uv.os_homedir()) or vim.env.HOME or vim.fn.expand("~")
-local SLUGS = { afterglow = "dark", ["anduril-bluechip"] = "dark", ["chaos-theory"] = "dark", ethereal = "dark", hackerman = "dark", ["jade-horse"] = "dark", ["last-horizon"] = "dark", lumon = "dark", lupine = "light", miasma = "dark", solitude = "dark", starship = "dark", vantablack = "dark", white = "light" }
+local SLUGS = { afterglow = "dark", ["anduril-bluechip"] = "dark", ["blueberry-dark"] = "dark", ["chaos-theory"] = "dark", ethereal = "dark", hackerman = "dark", ["jade-horse"] = "dark", ["last-horizon"] = "dark", lumon = "dark", lupine = "light", miasma = "dark", solitude = "dark", starship = "dark", vantablack = "dark", white = "light" }
 
 function M.hex_to_rgb(h)
   h = tostring(h or "#000000"):gsub("#", ""); if #h ~= 6 then return 26, 27, 38 end
