@@ -49,7 +49,7 @@ cp -rf ~/.config/starship.toml          /etc/nixos/config/starship.toml
 cp -rf ~/.XCompose                      /etc/nixos/config/XCompose
 
 # Window Managers (Hyprland, MangoWC, Niri)
-cp -rf ~/.config/hypr/{hyprland.conf,hypridle.conf,hyprlock.conf,hyprsunset.conf} /etc/nixos/config/hypr/
+cp -rf ~/.config/hypr/{hyprland.lua,hyprland.conf,hypridle.conf,hyprlock.conf,hyprsunset.conf} /etc/nixos/config/hypr/
 cp -rf ~/.config/mango/{config.conf,scripts} /etc/nixos/config/mango/
 cp -rf ~/.config/niri/config.kdl        /etc/nixos/config/niri/
 
@@ -122,7 +122,7 @@ cp -f  /etc/nixos/config/XCompose       ~/.XCompose
 ├── config/                    # 1:1 human-readable mirror deployed to ~/.config/* as writable files
 │   ├── nvim/                  # LazyVim + NvChad theme switcher + 16 custom colorschemes
 │   ├── mango/                 # MangoWC config.conf & mango-helper.sh
-│   ├── hypr/                  # hyprland.conf, hypridle.conf, hyprlock.conf, hyprsunset.conf
+│   ├── hypr/                  # hyprland.lua (0.57+), hyprland.conf, hypridle/lock/sunset.conf
 │   ├── niri/                  # Niri scrollable-tiling config.kdl
 │   ├── kitty/                 # kitty.conf
 │   ├── foot/                  # foot.ini

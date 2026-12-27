@@ -13,9 +13,27 @@ CANONICAL_ORDER=(
   hackerman jade-horse last-horizon lumon lupine miasma solitude starship vantablack white
   chaos-theory blueberry-dark
 )
-ensure_env() { export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+ensure_env() {
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || true
-  [ -z "${WAYLAND_DISPLAY:-}" ] && [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && export WAYLAND_DISPLAY="wayland-0" || true; }
+  if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    local ws
+    for ws in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do
+      [ -S "$ws" ] && { export WAYLAND_DISPLAY="${ws##*/}"; break; }
+    done
+  fi
+  if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; then
+    local hs hpid
+    for hs in "$XDG_RUNTIME_DIR/hypr"/*; do
+      [ -S "$hs/.socket.sock" ] || continue
+      hpid="$(head -n 1 "$hs/hyprland.lock" 2>/dev/null || true)"
+      if [ -n "$hpid" ] && kill -0 "$hpid" 2>/dev/null; then
+        export HYPRLAND_INSTANCE_SIGNATURE="${hs##*/}"
+        break
+      fi
+    done
+  fi
+}
 inplace_write() { local dest="$1" dir tmp
   dir="$(dirname "$dest")"; mkdir -p "$dir"; tmp="$(mktemp "$dir/.om.XXXXXX")"
   cat > "$tmp"; [ -L "$dest" ] && rm -f "$dest"
@@ -94,7 +112,7 @@ render_and_reload() { local slug="$1" notify="$2" note_title="$3" note_body="$4"
       local bh="${bg#\#}" fh="${fg#\#}" ah="${acc#\#}"
       sed -E -e "s|^([[:space:]]*outer_color[[:space:]]*=).*|\1 rgba($((16#${ah:0:2})), $((16#${ah:2:2})), $((16#${ah:4:2})), 1.0)|"  -e "s|^([[:space:]]*inner_color[[:space:]]*=).*|\1 rgba($((16#${bh:0:2})), $((16#${bh:2:2})), $((16#${bh:4:2})), 0.88)|"  -e "s|^([[:space:]]*font_color[[:space:]]*=).*|\1 rgba($((16#${fh:0:2})), $((16#${fh:2:2})), $((16#${fh:4:2})), 1.0)|"  "$HOME/.config/hypr/hyprlock.conf" | inplace_write "$HOME/.config/hypr/hyprlock.conf"
     fi
-    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl reload >/dev/null 2>&1 || true; fi
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && { hyprctl reload config-only >/dev/null 2>&1 || hyprctl reload >/dev/null 2>&1 || true; }; fi
   if [ -f "$HOME/.config/niri/config.kdl" ] && grep -q '// BEGIN_OMARCHY_NIRI_RING' "$HOME/.config/niri/config.kdl"; then
     awk -v a="$acc" -v b="$brd" -v u="$urg" '
       /\/\/ BEGIN_OMARCHY_NIRI_RING/ { print; print "        active-color \"" a "\"\n        inactive-color \"" b "\""; r=1; next }

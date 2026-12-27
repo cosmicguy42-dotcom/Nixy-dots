@@ -10,6 +10,7 @@ open_ed() { nohup kitty -e nvim "$1" >/dev/null 2>&1 & }
 nixos_dir() { if [ -f /etc/nixos/flake.nix ]; then echo "/etc/nixos"; elif [ -f "$HOME/.dotfiles/flake.nix" ]; then echo "$HOME/.dotfiles"; else echo "$HOME/nixy_dots"; fi; }
 home_file() { local d; d="$(nixos_dir)"; if [ -f "$d/home.nix" ]; then echo "$d/home.nix"; else echo "$d/flake.nix"; fi; }
 flake_file() { echo "$(nixos_dir)/flake.nix"; }
+hypr_file() { if [ -f "$HOME/.config/hypr/hyprland.lua" ]; then echo "$HOME/.config/hypr/hyprland.lua"; else echo "$HOME/.config/hypr/hyprland.conf"; fi; }
 run_child() { local rc=0; "$@" || rc=$?; [ "$rc" -eq 10 ] && return 10; exit 0; }
 scan_desktop_apps() { local cands=("$HOME/.local/share/applications") dirs=() seen=":" d p f files=() prev_ng
   if [ -n "${XDG_DATA_DIRS:-}" ]; then
@@ -102,7 +103,7 @@ menu_setup() { local sel=0 idx rc
       2) exec omarchy-webapp install ;;
       3) run_child omarchy-webapp remove --from-hub || continue ;;
       4) open_ed "$(home_file)"; exit 0 ;; 5) open_ed "$(flake_file)"; exit 0 ;;
-      6) open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;; 7) open_ed "$HOME/.config/mango/config.conf"; exit 0 ;;
+      6) open_ed "$(hypr_file)"; exit 0 ;; 7) open_ed "$HOME/.config/mango/config.conf"; exit 0 ;;
       8) open_ed "$HOME/.config/quickshell/shell.qml"; exit 0 ;; 9) open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;;
       *) exit 0 ;;
     esac; done; }
@@ -181,7 +182,7 @@ main_menu() { local sel=0 idx rc
       *"About NixOS"*)       exec omarchy-about ;;
       *"NixOS Packages"*)    open_ed "$(home_file)"; exit 0 ;;
       *"NixOS Flake"*)       open_ed "$(flake_file)"; exit 0 ;;
-      *"Hyprland Conf"*)     open_ed "$HOME/.config/hypr/hyprland.conf"; exit 0 ;;
+      *"Hyprland Conf"*)     open_ed "$(hypr_file)"; exit 0 ;;
       *"Mango Conf"*)        open_ed "$HOME/.config/mango/config.conf"; exit 0 ;;
       *"Neovim Conf"*)       open_ed "$HOME/.config/nvim/init.lua"; exit 0 ;;
       *"Lock Screen"*)       exec omarchy-lock ;;

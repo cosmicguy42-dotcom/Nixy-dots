@@ -140,6 +140,9 @@ copy_clean_file() {
     */mango/config.conf)
       sed -i "s|~/.local/bin/||g; s|${HOME}|~|g" "$dst"
       ;;
+    */hypr/hyprland.lua)
+      sed -i -E "s#\\\$HOME/\\.local/bin/(swww-daemon|quickshell-bar|omarchy-[a-z0-9-]+|cycle-wallpaper|set-theme)#\1#g; s#${HOME}#~#g" "$dst"
+      ;;
     *.conf|*.ini|*.rasi|*.toml|*.yml|*.yaml|*.lua|*.qml|*.sh)
       sed -i "s|${HOME}|~|g" "$dst"
       ;;
@@ -197,7 +200,6 @@ for app in "${TARGETS[@]}"; do
       ;;
     hypr)
       sync_tree "$SRC_CONFIG/hypr" "$DEST_ROOT/hypr" \
-        "hyprland.lua" \
         "omarchy-colors*" \
         "scripts/*"
       synced_count=$((synced_count + 1))
