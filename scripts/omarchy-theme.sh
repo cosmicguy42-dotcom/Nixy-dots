@@ -18,8 +18,8 @@ ensure_env() {
   [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || true
   if [ -z "${WAYLAND_DISPLAY:-}" ]; then
     local ws
-    for ws in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do
-      [ -S "$ws" ] && { export WAYLAND_DISPLAY="${ws##*/}"; break; }
+    for ws in "$XDG_RUNTIME_DIR"/wayland-[0-9]*; do
+      [[ "${ws##*/}" =~ ^wayland-[0-9]+$ ]] && [ -S "$ws" ] && { export WAYLAND_DISPLAY="${ws##*/}"; break; }
     done
   fi
   if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; then

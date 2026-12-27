@@ -1,3 +1,23 @@
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || true
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  for _ws in "$XDG_RUNTIME_DIR"/wayland-[0-9]*; do
+    [[ "${_ws##*/}" =~ ^wayland-[0-9]+$ ]] && [ -S "$_ws" ] && { export WAYLAND_DISPLAY="${_ws##*/}"; break; }
+  done
+  unset _ws
+fi
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; then
+  for _hs in "$XDG_RUNTIME_DIR/hypr"/*; do
+    [ -S "$_hs/.socket.sock" ] || continue
+    _hpid="$(head -n 1 "$_hs/hyprland.lock" 2>/dev/null || true)"
+    if [ -n "$_hpid" ] && kill -0 "$_hpid" 2>/dev/null; then
+      export HYPRLAND_INSTANCE_SIGNATURE="${_hs##*/}"
+      break
+    fi
+  done
+  unset _hs _hpid
+fi
+
 HUB_RASI="$HOME/.config/rofi/omarchy-hub.rasi"
 APPS_CACHE=""
 rofi_hub_index() { local prompt="$1" sel="${2:-0}" back="${3:-1}"

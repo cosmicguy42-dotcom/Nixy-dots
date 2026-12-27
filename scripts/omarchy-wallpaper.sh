@@ -5,9 +5,16 @@ THUMB_INDEX="$THUMB_DIR/index.json"
 WALL_CACHE="$HOME/.cache/current-wallpaper"
 PICKER_QML="$OMARCHY_DIR/wallpaper-picker/shell.qml"
 ROFI_RASI="$HOME/.config/rofi/omarchy-wallpaper.rasi"
-ensure_env() { export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-  [ -z "${WAYLAND_DISPLAY:-}" ] && [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && export WAYLAND_DISPLAY="wayland-0" || true
-  [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || true; }
+ensure_env() {
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    local ws
+    for ws in "$XDG_RUNTIME_DIR"/wayland-[0-9]*; do
+      [[ "${ws##*/}" =~ ^wayland-[0-9]+$ ]] && [ -S "$ws" ] && { export WAYLAND_DISPLAY="${ws##*/}"; break; }
+    done
+  fi
+  [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || true
+}
 inplace_write() { local dest="$1" dir tmp
   dir="$(dirname "$dest")"; mkdir -p "$dir"; tmp="$(mktemp "$dir/.wp.XXXXXX")"
   cat > "$tmp"; [ -L "$dest" ] && rm -f "$dest"

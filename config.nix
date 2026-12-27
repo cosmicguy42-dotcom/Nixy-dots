@@ -189,9 +189,17 @@ in
         fi
         echo "$P0" > /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw 2>/dev/null || true
         echo "$P1" > /sys/class/powercap/intel-rapl:0/constraint_1_power_limit_uw 2>/dev/null || true
-        if [ -S "$RUNTIME_DIR/wayland-0" ]; then
-          ${pkgs.util-linux}/bin/runuser -u ${lib.escapeShellArg username} -- env XDG_RUNTIME_DIR="$RUNTIME_DIR" WAYLAND_DISPLAY=wayland-0 ${pkgs.wlr-randr}/bin/wlr-randr --output eDP-1 --mode "$MODE" 2>/dev/null || true
-        fi
+        for ws in "$RUNTIME_DIR"/wayland-[0-9]*; do
+          case "''${ws##*/}" in
+            *.lock|*-awww-daemon*|*-swww*) continue ;;
+            wayland-[0-9]*)
+              if [ -S "$ws" ]; then
+                ${pkgs.util-linux}/bin/runuser -u ${lib.escapeShellArg username} -- env XDG_RUNTIME_DIR="$RUNTIME_DIR" WAYLAND_DISPLAY="''${ws##*/}" ${pkgs.wlr-randr}/bin/wlr-randr --output eDP-1 --mode "$MODE" 2>/dev/null || true
+                break
+              fi
+              ;;
+          esac
+        done
       '';
     };
   };
