@@ -1,16 +1,19 @@
 # ==============================================================================
 # Module: rofi.nix
-# Builds ShellCheck-verified Omarchy desktop scripts; Rofi themes live in ../config/rofi/
+# Builds ShellCheck-verified Omarchy desktop scripts for active desktopProfile
 # ==============================================================================
 
 {
   config,
   lib,
   pkgs,
+  desktopProfile ? "maxy",
   ...
 }:
 
 let
+  scriptsSrc = if desktopProfile == "nixy" then ../profiles/nixy/scripts else ../scripts;
+
   runtimeDeps = with pkgs; [
     bash
     coreutils
@@ -78,6 +81,7 @@ let
     "omarchy-powerprofile"
     "omarchy-monitor-scale"
     "omarchy-screenshot"
+    "omarchy-cmd-screenshot"
     "omarchy-screenrecord"
     "omarchy-ocr"
     "omarchy-qr"
@@ -90,10 +94,11 @@ let
     "omarchy-nixos"
     "omarchy-about"
     "omarchy-lock"
+    "omarchy-lock-screen"
   ];
 
   omarchyScriptsPkg =
-    pkgs.runCommand "omarchy-scripts"
+    pkgs.runCommand "omarchy-scripts-${desktopProfile}"
       {
         nativeBuildInputs = with pkgs; [
           shellcheck
@@ -102,15 +107,15 @@ let
       ''
         mkdir -p "$out/bin"
         ws() {
-          printf '#!${pkgs.bash}/bin/bash\nset -euo pipefail\nexport PATH="$HOME/.local/bin:%s:${lib.makeBinPath runtimeDeps}:$PATH"\n' "$out/bin" > "$out/bin/$1"
+          printf '#!${pkgs.bash}/bin/bash\nset -euo pipefail\nexport PATH="%s:${lib.makeBinPath runtimeDeps}:$PATH:$HOME/.local/bin"\n' "$out/bin" > "$out/bin/$1"
           cat "$2" >> "$out/bin/$1"
           chmod 0755 "$out/bin/$1"
           shellcheck -s bash "$out/bin/$1"
         }
-        ws omarchy-ctl ${../scripts/omarchy-ctl.sh}
-        ws omarchy-menu ${../scripts/omarchy-menu.sh}
-        ws omarchy-theme ${../scripts/omarchy-theme.sh}
-        ws omarchy-wallpaper ${../scripts/omarchy-wallpaper.sh}
+        ws omarchy-ctl ${scriptsSrc + "/omarchy-ctl.sh"}
+        ws omarchy-menu ${scriptsSrc + "/omarchy-menu.sh"}
+        ws omarchy-theme ${scriptsSrc + "/omarchy-theme.sh"}
+        ws omarchy-wallpaper ${scriptsSrc + "/omarchy-wallpaper.sh"}
         for l in ${lib.concatStringsSep " " ctlLinks}; do
           ln -s omarchy-ctl "$out/bin/$l"
         done

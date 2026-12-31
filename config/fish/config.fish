@@ -31,7 +31,47 @@ if status is-interactive
     alias n='source ~/.config/fish/config.fish'
 
     alias rebuild='sudo nixos-rebuild switch --flake /etc/nixos'
+    alias nixy-rebuild='sudo nixos-rebuild switch --flake /etc/nixos#nixy'
+    alias maxy-rebuild='sudo nixos-rebuild switch --flake /etc/nixos#maxy'
     alias package='sudo nvim /etc/nixos/home.nix'
+
+    function nixy --description 'Switch or build the nixy NixOS profile'
+        if test (count $argv) -eq 0
+            sudo nixos-rebuild switch --flake /etc/nixos#nixy
+            return $status
+        end
+        switch $argv[1]
+            case rebuild switch
+                sudo nixos-rebuild switch --flake /etc/nixos#nixy $argv[2..-1]
+            case dry-build dry-run build repl list-generations build-vm build-vm-with-bootloader build-image
+                nixos-rebuild $argv --flake /etc/nixos#nixy
+            case eval
+                nix eval /etc/nixos#nixosConfigurations.nixy.config.system.build.toplevel.drvPath $argv[2..-1]
+            case '-*'
+                sudo nixos-rebuild switch --flake /etc/nixos#nixy $argv
+            case '*'
+                sudo nixos-rebuild $argv --flake /etc/nixos#nixy
+        end
+    end
+
+    function maxy --description 'Switch or build the maxy NixOS profile'
+        if test (count $argv) -eq 0
+            sudo nixos-rebuild switch --flake /etc/nixos#maxy
+            return $status
+        end
+        switch $argv[1]
+            case rebuild switch
+                sudo nixos-rebuild switch --flake /etc/nixos#maxy $argv[2..-1]
+            case dry-build dry-run build repl list-generations build-vm build-vm-with-bootloader build-image
+                nixos-rebuild $argv --flake /etc/nixos#maxy
+            case eval
+                nix eval /etc/nixos#nixosConfigurations.maxy.config.system.build.toplevel.drvPath $argv[2..-1]
+            case '-*'
+                sudo nixos-rebuild switch --flake /etc/nixos#maxy $argv
+            case '*'
+                sudo nixos-rebuild $argv --flake /etc/nixos#maxy
+        end
+    end
 
     alias cr='cargo run'
     alias cc='cargo check'

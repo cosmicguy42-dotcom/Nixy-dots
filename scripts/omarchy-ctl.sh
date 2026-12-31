@@ -18,20 +18,50 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; 
   done
   unset _hs _hpid
 fi
+if [ -z "${MANGO_INSTANCE_SIGNATURE:-}" ]; then
+  for _ms in "$XDG_RUNTIME_DIR"/mango-[0-9]*.sock; do
+    [ -S "$_ms" ] || continue
+    _mpid="${_ms##*/mango-}"; _mpid="${_mpid%.sock}"
+    if [[ "$_mpid" =~ ^[0-9]+$ ]] && kill -0 "$_mpid" 2>/dev/null; then
+      export MANGO_INSTANCE_SIGNATURE="$_ms"
+      break
+    fi
+  done
+  unset _ms _mpid
+fi
 HUB_RASI="$HOME/.config/rofi/omarchy-hub.rasi"
 IND_DIR="$HOME/.local/state/omarchy/indicators"
 TOG_DIR="$HOME/.local/state/omarchy/toggles"
-inplace_write() { local dest="$1" dir tmp
-  dir="$(dirname "$dest")"; mkdir -p "$dir"; tmp="$(mktemp "$dir/.ctl.XXXXXX")"
-  cat > "$tmp"; [ -L "$dest" ] && rm -f "$dest"
-  if [ -f "$dest" ]; then cat "$tmp" > "$dest"; rm -f "$tmp"; else chmod 0644 "$tmp"; mv -f "$tmp" "$dest"; fi; }
+get_active_icon_theme() {
+  local sdir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy" raw=""
+  if [ -f "$sdir/icon-theme" ]; then
+    raw="$(tr -d '[:space:]' < "$sdir/icon-theme" || true)"
+  fi
+  if [ -z "$raw" ] && [ -f "$sdir/icon-variant" ]; then
+    raw="$(tr -d '[:space:]' < "$sdir/icon-variant" || true)"
+  fi
+  case "$raw" in
+    dark|Maxy-Mono-Dark) printf 'Maxy-Mono-Dark\n' ;;
+    blue|Maxy-Mono-Blue|"") printf 'Maxy-Mono-Blue\n' ;;
+    *) printf '%s\n' "$raw" ;;
+  esac
+}
+inplace_write() { local dest="$1" real_dest dir tmp
+  real_dest="$dest"
+  if [ -L "$dest" ]; then real_dest="$(realpath "$dest" 2>/dev/null || printf '%s' "$dest")"; fi
+  dir="$(dirname "$real_dest")"; mkdir -p "$dir"; tmp="$(mktemp "$dir/.ctl.XXXXXX")"
+  cat > "$tmp"
+  if [ -f "$real_dest" ]; then cat "$tmp" > "$real_dest"; rm -f "$tmp"; else chmod 0644 "$tmp"; mv -f "$tmp" "$real_dest"; fi; }
 qs_indicators_refresh() {
   command -v quickshell >/dev/null 2>&1 && quickshell ipc -p "$HOME/.config/quickshell" call indicators refresh >/dev/null 2>&1 || true; }
-rofi_sub() { local from_hub="$1" prompt="$2"; shift 2
+rofi_sub() { local from_hub="$1" prompt="$2" itheme show_ic=0 a; shift 2
   if [ "$from_hub" -eq 0 ] && pgrep -u "$UID_NUM" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then
     pkill -u "$UID_NUM" -x '\.?rofi(-unwrapped|-wrapped)?' || true; exit 0; fi
-  local args=(-dmenu -i -no-custom -p "$prompt"
+  itheme="$(get_active_icon_theme)"
+  for a in "$@"; do [ "$a" = "-show-icons" ] && show_ic=1; done
+  local args=(-dmenu -i -no-custom -icon-theme "$itheme" -p "$prompt"
     -kb-move-char-back "Control+b" -kb-move-char-forward "Control+f" -kb-accept-entry "Return,KP_Enter,Right" -kb-custom-1 "Left")
+  if [ "$show_ic" -eq 1 ]; then args+=(-show-icons); else args+=(-no-show-icons); fi
   [ -f "$HUB_RASI" ] && args+=(-theme "$HUB_RASI")
   args+=("$@")
   local out="" rc=0
@@ -55,7 +85,7 @@ do_osd() { local icon="info" pct="" msg="" dur="1200" act="show"
     if out="$(quickshell ipc -p "$HOME/.config/quickshell" call osd trigger "$payload" 2>&1)" || out="$(quickshell ipc -p "$HOME/.config/quickshell" call -- osd show "$payload" 2>&1)"; then
       [[ "$out" != *@(target not found|No running|error|Error)* ]] && return 0; fi; fi
   if command -v notify-send >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ ! -f "$IND_DIR/dnd" ]; then
-    local na=(-u low -t "$dur" -a "NixOS OSD" -i nix-snowflake -h string:x-dunst-stack-tag:omarchy-osd)
+    local na=(-u low -t "$dur" -a "Maxy OSD" -i nix-snowflake -h string:x-dunst-stack-tag:omarchy-osd)
     [[ "$pct" =~ ^[0-9]+$ ]] && na+=(-h "int:value:$pct")
     notify-send "${na[@]}" "  ${msg:-${pct:+${pct}%}${pct:-$icon}}" >/dev/null 2>&1 || true; fi; }
 do_audio_volume() { wp_read() {
@@ -166,7 +196,7 @@ do_toggle_gaps() { mkdir -p "$TOG_DIR"; local sf="$TOG_DIR/no-gaps"
   [ "${1:-}" = "--status" ] && { [ -f "$sf" ] && echo "no-gaps" || echo "normal"; return 0; }
   if [ "${1:-}" = "--off" ] || { [ "${1:-toggle}" = "toggle" ] && [ -f "$sf" ]; }; then
     rm -f "$sf"
-    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl --batch "keyword general:gaps_in 3; keyword general:gaps_out 6; keyword general:border_size 2" >/dev/null 2>&1 || mmsg dispatch reload_config >/dev/null 2>&1 || true
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl --batch "keyword general:gaps_in 4; keyword general:gaps_out 8; keyword general:border_size 1" >/dev/null 2>&1 || mmsg dispatch reload_config >/dev/null 2>&1 || true
     do_osd -i "gaps" -m "Gaps: Restored"
   else
     touch "$sf"
@@ -188,7 +218,7 @@ do_window_pop() { if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyp
       [ "$(jq -r '.floating//false' <<<"$wj")" = "false" ] && hyprctl dispatch togglefloating "address:$addr" >/dev/null 2>&1 || true
       hyprctl --batch "dispatch resizewindowpixel exact 1100 720,address:$addr; dispatch centerwindow; dispatch pin address:$addr; dispatch tagwindow +pop address:$addr" >/dev/null 2>&1 || true
       do_osd -i "gaps" -m "Window: Popped & Pinned"; fi
-  elif pgrep -u "$UID_NUM" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then
+  elif [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] || pgrep -u "$UID_NUM" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then
     mmsg dispatch togglefloating >/dev/null 2>&1 || true; mmsg dispatch centerwin >/dev/null 2>&1 || true; fi; }
 do_bar_toggle() { mkdir -p "$HOME/.config/omarchy/state" "$TOG_DIR"
   local sf="$HOME/.config/omarchy/state/active-bar" bf="$TOG_DIR/bar-off" cur="quickshell"
@@ -196,7 +226,7 @@ do_bar_toggle() { mkdir -p "$HOME/.config/omarchy/state" "$TOG_DIR"
   elif [ -f "$sf" ] && ! quickshell-bar status >/dev/null 2>&1; then cur="$(tr -d '[:space:]' < "$sf")"; fi
   case "${1:-toggle}" in
     status) echo "$cur" ;;
-    quickshell) rm -f "$bf"; pkill -u "$UID_NUM" -x '\.?waybar(-wrapped)?' 2>/dev/null || true; quickshell-bar start >/dev/null 2>&1 || true; printf 'quickshell\n' > "$sf"; do_osd -i "gaps" -m "Status Bar: Quickshell"; echo "quickshell" ;;
+    quickshell) rm -f "$bf"; pkill -u "$UID_NUM" -x '\.?waybar(-wrapped)?' 2>/dev/null || true; quickshell-bar start >/dev/null 2>&1 || true; printf 'quickshell\n' > "$sf"; do_osd -i "gaps" -m "Shell: Dynamic Island"; echo "quickshell" ;;
     waybar) rm -f "$bf"; quickshell-bar stop >/dev/null 2>&1 || true; pkill -u "$UID_NUM" -x '\.?waybar(-wrapped)?' 2>/dev/null || true; nohup waybar >/dev/null 2>&1 & printf 'waybar\n' > "$sf"; do_osd -i "gaps" -m "Status Bar: Waybar"; echo "waybar" ;;
     toggle) if [ "$cur" = "waybar" ]; then do_bar_toggle quickshell; else do_bar_toggle waybar; fi ;;
     visibility|hide|show)
@@ -224,7 +254,7 @@ do_font() {
     menu)
       local fh=0 cur fams=() entries=() f sh sel=0 i=0 idx; [ "${2:-}" = "--from-hub" ] && fh=1; cur="$(cur_f)"
       while IFS= read -r f; do
-        [ -n "$f" ] || continue; fams+=("$f"); sh="$f"; [ "${#sh}" -gt 18 ] && sh="${sh:0:17}…"
+        [ -n "$f" ] || continue; fams+=("$f"); sh="$f"; [ "${#sh}" -gt 38 ] && sh="${sh:0:37}…"
         if [ "$f" = "$cur" ]; then entries+=("●  $sh"); sel="$i"; else entries+=("   $sh"); fi; i=$((i+1))
       done < <(lst_f)
       idx="$(printf '%s\n' "${entries[@]}" | rofi_sub "$fh" "  Font" -format "i" -selected-row "$sel")"
@@ -277,28 +307,91 @@ do_monitor_scale() { local scales=(1 1.2 1.25 1.5 1.75 2)
 await_menu_clear() { local had="${OMARCHY_FROM_MENU:-0}" i=0
   while pgrep -u "$UID_NUM" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1 && [ "$i" -lt 50 ]; do
     had=1; sleep 0.02; i=$((i + 1)); done
-  if [ "$had" = "1" ]; then sleep 0.35; fi; }
+  if [ "$had" = "1" ]; then sleep 0.25; fi; }
 do_screenshot() { await_menu_clear
-  local dir="${OMARCHY_SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}" mode="${1:-smart}" fpid="" geom="" file
-  mkdir -p "$dir"; file="$dir/Screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png"
-  trap '[ -n "${fpid:-}" ] && kill "$fpid" 2>/dev/null || true' EXIT
+  local dir="${OMARCHY_SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}" mode="region" edit=0 freeze=1 fpid="" geom="" file a
+  for a in "$@"; do
+    case "$a" in
+      region) mode="region" ;;
+      smart) mode="smart" ;;
+      window|active|--window) mode="window" ;;
+      full|fullscreen|output|screen|--fullscreen|-f) mode="fullscreen" ;;
+      edit|--edit|annotate|--annotate|satty|--satty) edit=1 ;;
+      raw|--raw) edit=0 ;;
+      --no-freeze) freeze=0 ;;
+    esac
+  done
+  mkdir -p "$dir"
+  file="$dir/Screenshot_$(date +'%Y-%m-%d_%H-%M-%S').png"
+  unfreeze_screen() {
+    if [ -n "${fpid:-}" ]; then
+      kill "$fpid" 2>/dev/null || true
+      wait "$fpid" 2>/dev/null || true
+      fpid=""
+    fi
+  }
+  trap 'unfreeze_screen' EXIT INT TERM
+  local sargs=(-b '#00000055' -c '#7dc4e4ee' -s '#ffffff10' -w 1)
   case "$mode" in
     smart|region)
-      command -v hyprpicker >/dev/null 2>&1 && { hyprpicker -r -z >/dev/null 2>&1 & fpid="$!"; sleep 0.1; }
-      if [ "$mode" = "smart" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-        local ws; ws="$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id//empty' || true)"
-        geom="$( ( [ -n "$ws" ] && hyprctl clients -j 2>/dev/null | jq -r --argjson w "$ws" '.[]|select(.mapped and (.hidden|not) and .workspace.id==$w)|"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' || true ) | slurp 2>/dev/null )" || exit 0
-      else geom="$(slurp 2>/dev/null)" || exit 0; fi
-      [ -n "$geom" ] || exit 0
-      if [ "${2:-}" != "--raw" ] && command -v satty >/dev/null 2>&1; then grim -g "$geom" - | satty --filename - --output-filename "$file" --copy-command wl-copy; exit 0; fi
-      grim -g "$geom" "$file" ;;
+      if [ "$freeze" -eq 1 ] && command -v hyprpicker >/dev/null 2>&1; then
+        hyprpicker -r -z -q >/dev/null 2>&1 &
+        fpid="$!"
+        sleep 0.08
+      fi
+      if [ "$mode" = "smart" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        local ws=""
+        ws="$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id//empty' || true)"
+        geom="$( ( [ -n "$ws" ] && hyprctl clients -j 2>/dev/null | jq -r --argjson w "$ws" '.[]|select(.mapped and (.hidden|not) and .workspace.id==$w)|"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' || true ) | slurp "${sargs[@]}" 2>/dev/null )" || { unfreeze_screen; return 0; }
+      elif [ "$mode" = "smart" ] && [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] && command -v mmsg >/dev/null 2>&1; then
+        local mrect=""
+        mrect="$(mmsg get focusing-client 2>/dev/null | jq -r 'if (.x!=null and .width>0 and .height>0) then "\(.x),\(.y) \(.width)x\(.height)" else empty end' || true)"
+        if [ -n "$mrect" ]; then
+          geom="$(printf '%s\n' "$mrect" | slurp "${sargs[@]}" 2>/dev/null)" || { unfreeze_screen; return 0; }
+        else
+          geom="$(slurp "${sargs[@]}" 2>/dev/null)" || { unfreeze_screen; return 0; }
+        fi
+      else
+        geom="$(slurp "${sargs[@]}" 2>/dev/null)" || { unfreeze_screen; return 0; }
+      fi
+      [ -n "$geom" ] || { unfreeze_screen; return 0; }
+      grim -g "$geom" - > "$file"
+      unfreeze_screen ;;
     window)
-      if pgrep -u "$UID_NUM" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then geom="$(mmsg get focusing-client 2>/dev/null | jq -r 'if .x!=null then "\(.x),\(.y) \(.width)x\(.height)" else empty end' || true)"
-      elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then geom="$(hyprctl activewindow -j 2>/dev/null | jq -r 'if .at then "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])" else empty end' || true)"; fi
-      if [ -n "$geom" ]; then grim -g "$geom" "$file"; else grim "$file"; fi ;;
-    *) grim "$file" ;;
+      if [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] && command -v mmsg >/dev/null 2>&1; then
+        geom="$(mmsg get focusing-client 2>/dev/null | jq -r 'if (.x!=null and .width>0 and .height>0) then "\(.x),\(.y) \(.width)x\(.height)" else empty end' || true)"
+      elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        geom="$(hyprctl activewindow -j 2>/dev/null | jq -r 'if (.at and .size and .size[0]>0 and .size[1]>0) then "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])" else empty end' || true)"
+      elif [ -n "${NIRI_SOCKET:-}" ] && command -v niri >/dev/null 2>&1; then
+        niri msg action screenshot-window --path "$file" >/dev/null 2>&1 || grim "$file"
+      fi
+      if [ ! -s "$file" ]; then
+        if [ -n "$geom" ]; then grim -g "$geom" "$file"; else grim "$file"; fi
+      fi ;;
+    *)
+      grim "$file" ;;
   esac
-  [ -f "$file" ] && { wl-copy < "$file" || true; notify-send -u low -t 3000 -a "NixOS Capture" -i "$file" -h string:x-dunst-stack-tag:omarchy-screenshot "  Screenshot Saved" "$(basename "$file")" >/dev/null 2>&1 || true; echo "$file"; }; }
+  unfreeze_screen
+  if [ -s "$file" ]; then
+    wl-copy --type image/png < "$file" >/dev/null 2>&1 || true
+    if [ "$edit" -eq 1 ] && command -v satty >/dev/null 2>&1; then
+      satty --filename "$file" --output-filename "$file" --copy-command "wl-copy --type image/png" --early-exit >/dev/null 2>&1 || true
+      [ -s "$file" ] && { wl-copy --type image/png < "$file" >/dev/null 2>&1 || true; }
+    fi
+    if command -v notify-send >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+      notify-send -u low -t 3000 -a "Maxy Capture" -i "$file" -h string:x-dunst-stack-tag:omarchy-screenshot "  Screenshot Saved" "$(basename "$file") · Copied to clipboard" >/dev/null 2>&1 || true
+    fi
+    printf '%s\n' "$file"
+  fi; }
+do_lock() {
+  if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+    hyprctl switchxkblayout all 0 >/dev/null 2>&1 || true
+  fi
+  if pidof hyprlock >/dev/null 2>&1 || pgrep -u "$UID_NUM" -x '\.?hyprlock(-wrapped)?' >/dev/null 2>&1; then
+    return 0
+  fi
+  exec hyprlock "$@"
+}
 do_screenrecord() {
   local dir="${OMARCHY_SCREENRECORD_DIR:-$HOME/Videos/Screencasts}" sf="$HOME/.cache/omarchy-recording-file" mf="$XDG_RUNTIME_DIR/omarchy-rec-modules"
   mkdir -p "$dir" "$HOME/.cache"
@@ -309,7 +402,7 @@ do_screenrecord() {
     if is_rec; then
       pkill -INT -u "$UID_NUM" -x '\.?(wf-recorder|wl-screenrec)(-wrapped)?' 2>/dev/null || true; sleep 0.2; clean_mods
       local lf=""; [ -f "$sf" ] && lf="$(cat "$sf" || true)"; rm -f "$sf"; qs_indicators_refresh
-      notify-send -u low -t 3500 -a "NixOS Capture" -i nix-snowflake -h string:x-dunst-stack-tag:omarchy-record "  Recording Stopped" "${lf:-Saved}" >/dev/null 2>&1 || true
+      notify-send -u low -t 3500 -a "Maxy Capture" -i nix-snowflake -h string:x-dunst-stack-tag:omarchy-record "  Recording Stopped" "${lf:-Saved}" >/dev/null 2>&1 || true
     fi; return 0; fi
   local fs=0 da=0 ma=0 geom="" adev="" out
   while [ $# -gt 0 ]; do case "$1" in full|fullscreen|--fullscreen|-f) fs=1 ;; desktop-audio|--with-desktop-audio) da=1 ;; both-audio|--with-microphone-audio|--with-audio) da=1; ma=1 ;; esac; shift; done
@@ -329,38 +422,108 @@ do_screenrecord() {
   else clean_mods; rm -f "$sf"; exit 1; fi
   sleep 0.15; qs_indicators_refresh; do_osd -i "recording" -m "Recording Started"; }
 do_scan_region() { await_menu_clear
-  local mode="$1" bin="$2" label="$3" fpid="" geom txt=""
+  local mode="$1" bin="$2" label="$3" fpid="" geom txt="" tmpf=""
   command -v "$bin" >/dev/null 2>&1 || { notify-send -u normal -i nix-snowflake "  $label" "$bin is not installed" >/dev/null 2>&1 || true; exit 1; }
-  trap '[ -n "${fpid:-}" ] && kill "$fpid" 2>/dev/null || true' EXIT
-  command -v hyprpicker >/dev/null 2>&1 && { hyprpicker -r -z >/dev/null 2>&1 & fpid="$!"; sleep 0.1; }
-  geom="$(slurp 2>/dev/null)" || exit 0; [ -n "$geom" ] || exit 0
-  if [ "$mode" = "ocr" ]; then txt="$(grim -g "$geom" - | tesseract stdin stdout -l "${OMARCHY_OCR_LANGS:-eng}" --psm 6 2>/dev/null | sed 's/[[:space:]]*$//')"
-  else txt="$(grim -g "$geom" - | zbarimg -q --raw -Sdisable -Sqrcode.enable - 2>/dev/null || true)"; fi
+  unfreeze_scan() {
+    if [ -n "${fpid:-}" ]; then kill "$fpid" 2>/dev/null || true; wait "$fpid" 2>/dev/null || true; fpid=""; fi
+    [ -n "${tmpf:-}" ] && rm -f "$tmpf" 2>/dev/null || true
+  }
+  trap 'unfreeze_scan' EXIT INT TERM
+  command -v hyprpicker >/dev/null 2>&1 && { hyprpicker -r -z -q >/dev/null 2>&1 & fpid="$!"; sleep 0.08; }
+  geom="$(slurp -b '#00000055' -c '#7dc4e4ee' -s '#ffffff10' -w 1 2>/dev/null)" || { unfreeze_scan; exit 0; }
+  [ -n "$geom" ] || { unfreeze_scan; exit 0; }
+  tmpf="$(mktemp "$XDG_RUNTIME_DIR/.omarchy-scan-XXXXXX.png")"
+  grim -g "$geom" "$tmpf"
+  if [ -n "${fpid:-}" ]; then kill "$fpid" 2>/dev/null || true; wait "$fpid" 2>/dev/null || true; fpid=""; fi
+  if [ "$mode" = "ocr" ]; then txt="$(tesseract "$tmpf" stdout -l "${OMARCHY_OCR_LANGS:-eng}" --psm 6 2>/dev/null | sed 's/[[:space:]]*$//')"
+  else txt="$(zbarimg -q --raw -Sdisable -Sqrcode.enable "$tmpf" 2>/dev/null || true)"; fi
+  rm -f "$tmpf"; tmpf=""
   [ -n "$txt" ] || { do_osd -i "info" -m "$label: Nothing detected"; exit 0; }
-  printf '%s' "$txt" | wl-copy
+  printf '%s' "$txt" | wl-copy >/dev/null 2>&1 || true
   notify-send -u low -t 2800 -i nix-snowflake "  $label Copied" "$(tr '\n' ' ' <<<"$txt" | cut -c1-80)" >/dev/null 2>&1 || true; }
 do_clipboard() { local fh=0; [ "${1:-}" = "--from-hub" ] && { fh=1; shift; }
   [[ "${1:-}" == @(--wipe|wipe) ]] && { cliphist wipe; do_osd -i "info" -m "Clipboard Cleared"; return 0; }
   local items ch; items="$(cliphist list 2>/dev/null || true)"
   [ -n "$items" ] || { do_osd -i "info" -m "Clipboard Empty"; [ "$fh" -eq 1 ] && exit 10; return 0; }
-  ch="$(printf '%s\n' "$items" | rofi_sub "$fh" "  Clipboard" -theme-str 'window { width: 420px; } listview { lines: 8; }')"
-  [ -n "$ch" ] && printf '%s' "$ch" | cliphist decode | wl-copy; }
+  ch="$(printf '%s\n' "$items" | rofi_sub "$fh" "  Clipboard" -theme-str 'window { width: 520px; } listview { lines: 8; }')"
+  [ -n "$ch" ] && printf '%s' "$ch" | cliphist decode | wl-copy >/dev/null 2>&1 || true; }
 do_emoji() { local fh=0; [ "${1:-}" = "--from-hub" ] && { fh=1; shift; }
   local cat='😀 grin happy\n😂 joy tears\n🥰 love hearts\n😎 cool chill\n🤔 thinking\n🫡 salute\n🤯 mind blown\n🥳 party\n😭 crying\n💀 skull\n🤖 robot ai\n❤️ red heart\n✨ sparkles\n🔥 fire lit\n⚡ zap fast\n🌈 rainbow\n🌙 moon dark\n☀️ sun light\n🌊 wave\n❄️ snowflake\n☕ coffee\n👍 thumbs up\n👏 clap\n🙏 thanks\n🚀 rocket\n🎉 congrats\n💻 laptop dev\n🔋 battery\n🔒 lock\n🛠️ tools\n⚙️ settings\n📦 nix package\n📝 note nvim\n✅ check ok\n❌ cross fail\n⚠️ warning\n nixos flake\n🦀 rust\n🐍 python\n🐱 kitty'
   [ "${1:-}" = "--list" ] && { printf '%b\n' "$cat"; return 0; }
   [ "$fh" -eq 0 ] && command -v rofimoji >/dev/null 2>&1 && exec rofimoji --action copy
   local ch g; ch="$(printf '%b\n' "$cat" | rofi_sub "$fh" "  Emoji")"; [ -n "$ch" ] || return 0
-  g="${ch%% *}"; printf '%s' "$g" | wl-copy; do_osd -i "info" -m "Copied $g"; }
-do_keybinds() { local mode="auto" pr=0 fh=0 a wm="MangoWC" ent ch
-  for a in "$@"; do case "$a" in --hypr) mode="hypr" ;; --mango) mode="mango" ;; --list) pr=1 ;; --from-hub) fh=1 ;; esac; done
+  g="${ch%% *}"; printf '%s' "$g" | wl-copy >/dev/null 2>&1 || true; do_osd -i "info" -m "Copied $g"; }
+do_keybinds() { local mode="auto" pr=0 fh=0 a wm="MangoWC" ent="" raw="" ch=""
+  for a in "$@"; do case "$a" in --hypr) mode="hypr" ;; --mango) mode="mango" ;; --niri) mode="niri" ;; --list) pr=1 ;; --from-hub) fh=1 ;; esac; done
   if [ "$mode" = "hypr" ] || { [ "$mode" = "auto" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; }; then
     wm="Hyprland"
-    ent="$(awk -F'=' '/^[[:space:]]*bind[a-z]*[[:space:]]*=/{r=substr($0,index($0,"=")+1);n=split(r,p,",");if(n>=3){m=p[1];k=p[2];d=p[3];a="";for(i=4;i<=n;i++)a=a(i>4?",":"")p[i];gsub(/\$mainMod|\$mod/,"SUPER",m);gsub(/^[[:space:]]+|[[:space:]]+$/,"",m);gsub(/^[[:space:]]+|[[:space:]]+$/,"",k);gsub(/^[[:space:]]+|[[:space:]]+$/,"",d);gsub(/^[[:space:]]+|[[:space:]]+$/,"",a);printf "%-26s  →  %s\n",(m!=""?m" + "k:k),(a!=""?d" "a:d)}}' "$HOME/.config/hypr/hyprland.conf")"
+    raw="$(awk -F'=' '
+      /^[[:space:]]*bind[a-z]*[[:space:]]*=/ {
+        r = substr($0, index($0, "=") + 1); n = split(r, p, ",")
+        if (n >= 3) {
+          m = p[1]; k = p[2]; d = p[3]; a = ""
+          for (i = 4; i <= n; i++) a = a (i > 4 ? "," : "") p[i]
+          gsub(/\$mainMod|\$mod/, "SUPER", m)
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", m); gsub(/[[:space:]]+/, " + ", m)
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", k)
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", d); gsub(/^[[:space:]]+|[[:space:]]+$/, "", a)
+          if (m ~ /MOD5/ || k ~ /^(KP_Space|nobreakspace|U202F|ampersand|eacute|quotedbl|apostrophe|parenleft|minus|egrave|underscore|ccedilla|agrave)$/) next
+          if (m == "SUPER + SHIFT" && tolower(k) == "space") k = "Space (Spc)"
+          printf "%-28s  →  %s\n", (m != "" ? m " + " k : k), (a != "" ? d " " a : d)
+        }
+      }
+    ' "$HOME/.config/hypr/hyprland.conf" 2>/dev/null || true)"
+  elif [ "$mode" = "niri" ] || { [ "$mode" = "auto" ] && [ -n "${NIRI_SOCKET:-}" ]; }; then
+    wm="Niri"
+    raw="$(awk '
+      /^[[:space:]]*(Mod|Super|Alt|Ctrl|Shift|Print|XF86)[A-Za-z0-9_+]*([[:space:]]|\{)/ {
+        line = $0; sub(/^[[:space:]]+/, "", line)
+        key = line; sub(/[[:space:]\{].*$/, "", key)
+        if (key ~ /(ISO_Level3_Shift|KP_Space|nobreakspace|U202F)/) next
+        gsub(/^(Mod|Super)\+/, "SUPER+", key); gsub(/\+Shift\+/, "+SHIFT+", key); gsub(/\+Ctrl\+/, "+CTRL+", key); gsub(/\+Alt\+/, "+ALT+", key); gsub(/\+/, " + ", key)
+        if (key == "SUPER + SHIFT + Space") key = "SUPER + SHIFT + Space (Spc)"
+        act = line; sub(/^[^\{]*\{[[:space:]]*/, "", act); sub(/[[:space:]]*;?[[:space:]]*\}.*$/, "", act)
+        printf "%-28s  →  %s\n", key, act
+      }
+    ' "$HOME/.config/niri/config.kdl" 2>/dev/null || true)"
   else
-    ent="$(awk '/^bind[a-z]*=/{l=substr($0,index($0,"=")+1);n=split(l,p,",");if(n>=3){a="";for(i=4;i<=n;i++)a=a(i>4?",":"")p[i];printf "%-26s  →  %s\n",(p[1]=="NONE"||p[1]==""?p[2]:p[1]" + "p[2]),(a!=""?p[3]": "a:p[3])}}' "$HOME/.config/mango/config.conf")"; fi
+    wm="MangoWC"
+    raw="$(awk '
+      /^bind[a-z]*=/ {
+        l = substr($0, index($0, "=") + 1); n = split(l, p, ",")
+        if (n >= 3) {
+          m = p[1]; k = p[2]; d = p[3]; a = ""
+          for (i = 4; i <= n; i++) a = a (i > 4 ? "," : "") p[i]
+          if (k ~ /^(KP_Space|nobreakspace|U202F)$/) next
+          if (k ~ /^code:1[0-9]$/) { c = substr(k, 6) + 0; k = (c == 19 ? "0" : (c - 9) "") }
+          gsub(/\+/, " + ", m)
+          if (m == "SUPER + SHIFT" && tolower(k) == "space") k = "Space (Spc)"
+          printf "%-28s  →  %s\n", (m == "NONE" || m == "" ? k : m " + " k), (a != "" ? d ": " a : d)
+        }
+      }
+    ' "$HOME/.config/mango/config.conf" 2>/dev/null || true)"
+  fi
+  ent="$(printf '%s\n' \
+    "SUPER + Space / Alt + Space   →  Spotlight Launcher (Apps & Actions)" \
+    "SUPER + SHIFT + Space (Spc)   →  Maxy Control Menu (omarchy-menu)" \
+    "SUPER + I                     →  Dynamic Island Full #000000 Hub" \
+    "SUPER + M                     →  Compact Island: Sound & Mini-Cava" \
+    "SUPER + W                     →  Compact Island: Wallpapers Filmstrip" \
+    "SUPER + T                     →  Compact Island: Themes & Glass Icons" \
+    "SUPER + SHIFT + N             →  Compact Island: Wi-Fi & Network" \
+    "SUPER + SHIFT + B             →  Compact Island: Bluetooth" \
+    "SUPER + SHIFT + S / Print     →  Screenshot Region (Save + Clipboard)" \
+    "SHIFT + Print / SUPER + Print →  Screenshot Fullscreen (Save + Copy)" \
+    "CTRL + Print                  →  Screenshot Active Window" \
+    "SUPER + SHIFT + Print         →  Screen Record (Region + Audio)" \
+    "SUPER + SHIFT + C             →  Color Picker (hyprpicker)" \
+    "SUPER + CTRL + M / CTRL + F   →  Maximize Window / Column" \
+    "SUPER + L                     →  Lock Screen (hyprlock)" \
+    "CTRL + ALT + K                →  Keybind Cheat-Sheet"
+    [ -n "$raw" ] && printf '%s\n' "────────────────────────────  ─  ────────────────────────────────────" "$raw")"
   [ "$pr" -eq 1 ] && { printf '%s\n' "$ent"; return 0; }
-  ch="$(printf '%s\n' "$ent" | rofi_sub "$fh" "  $wm Keybinds" -theme-str 'window { width: 460px; } listview { lines: 12; }')"
-  [ -n "$ch" ] && printf '%s' "${ch%%  →*}" | wl-copy || true; }
+  ch="$(printf '%s\n' "$ent" | rofi_sub "$fh" "  $wm Keybinds" -theme-str 'window { width: 620px; } listview { lines: 11; }')"
+  [ -n "$ch" ] && [[ "$ch" != "────"* ]] && printf '%s' "${ch%%  →*}" | sed 's/[[:space:]]*$//' | wl-copy >/dev/null 2>&1 || true; }
 do_webapp() { local adir="$HOME/.local/share/applications" idir="$HOME/.local/share/icons/omarchy-webapps"
   mkdir -p "$adir" "$idir"
   case "${1:-help}" in
@@ -377,7 +540,7 @@ do_webapp() { local adir="$HOME/.local/share/applications" idir="$HOME/.local/sh
       local idest="$idir/$sl.png" dom; dom="$(sed -E 's|^https?://([^/]+).*|\1|' <<<"$u")"
       if [ -n "$ic" ] && [ -f "$ic" ]; then cp -f "$ic" "$idest"; iv="$idest"
       elif command -v curl >/dev/null 2>&1 && curl -fsSL --max-time 6 "${ic:-https://www.google.com/s2/favicons?domain=${dom}&sz=128}" -o "$idest" 2>/dev/null && [ -s "$idest" ]; then iv="$idest"; else rm -f "$idest"; fi
-      printf "[Desktop Entry]\nVersion=1.0\nName=%s\nExec=sh -c 'export PATH=\"$HOME/.local/bin:$PATH\"; exec omarchy-webapp launch \"%s\"'\nTerminal=false\nType=Application\nIcon=%s\nCategories=Network;WebBrowser;\nX-Omarchy-WebApp=true\n" "$nm" "$u" "$iv" > "$adir/omarchy-webapp-$sl.desktop"
+      printf "[Desktop Entry]\nVersion=1.0\nName=%s\nExec=sh -c 'export PATH=\"\$PATH:$HOME/.local/bin\"; exec omarchy-webapp launch \"%s\"'\nTerminal=false\nType=Application\nIcon=%s\nCategories=Network;WebBrowser;\nX-Omarchy-WebApp=true\n" "$nm" "$u" "$iv" > "$adir/omarchy-webapp-$sl.desktop"
       do_osd -i "info" -m "Installed WebApp: $nm" ;;
     list) for f in "$adir"/omarchy-webapp-*.desktop; do [ -f "$f" ] && printf '%s\t%s\n' "$(awk -F'=' '/^Name=/{print substr($0,6);exit}' "$f")" "$f"; done ;;
     remove)
@@ -389,20 +552,26 @@ do_webapp() { local adir="$HOME/.local/share/applications" idir="$HOME/.local/sh
       idx="$(printf '%s\n' "${nms[@]}" | rofi_sub "$fh" "  Remove WebApp" -format "i")"
       [[ "$idx" =~ ^[0-9]+$ ]] && [ "$idx" -lt "${#fls[@]}" ] && { rm -f "${fls[$idx]}"; do_osd -i "info" -m "Removed: ${nms[$idx]}"; } ;;
   esac; }
-do_nixos() { local fdir="/etc/nixos"
+do_nixos() { local fdir="/etc/nixos" prof="maxy" pfile="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/active-profile"
+  [ -f "$pfile" ] && prof="$(tr -d '[:space:]' < "$pfile")"
+  [[ "$prof" == @(nixy|maxy) ]] || prof="maxy"
   if [ ! -f "$fdir/flake.nix" ]; then
-    if [ -f "$HOME/.dotfiles/flake.nix" ]; then fdir="$HOME/.dotfiles"; else fdir="$HOME/nixy_dots"; fi; fi
-  tui() { nohup kitty --class floating-tui -T "  NixOS — $1" sh -c "printf '\033[1;36m  NixOS · %s (%s)\033[0m\n\n' '$1' '${fdir}'; $2 && printf '\n\033[1;32m✓ Done.\033[0m\n' || printf '\n\033[1;31m✗ Failed.\033[0m\n'; printf 'Press Enter to close...'; IFS= read -r _" >/dev/null 2>&1 & }
+    if [ -f "$HOME/.dotfiles/flake.nix" ]; then fdir="$HOME/.dotfiles"; else fdir="$HOME/Projects/maxy_dots"; fi; fi
+  tui() { nohup kitty --class floating-tui -T "  NixOS — $1" sh -c "printf '\033[1;36m  NixOS · %s (%s#%s)\033[0m\n\n' '$1' '${fdir}' '${prof}'; $2 && printf '\n\033[1;32m✓ Done.\033[0m\n' || printf '\n\033[1;31m✗ Failed.\033[0m\n'; printf 'Press Enter to close...'; IFS= read -r _" >/dev/null 2>&1 & }
   case "${1:-menu}" in
-    rebuild|switch) tui "Rebuild Switch" "sudo nixos-rebuild switch --flake \"${fdir}#nixos\"" ;;
-    update|upgrade) tui "Flake Update" "nix flake update --flake \"${fdir}\" && sudo nixos-rebuild switch --flake \"${fdir}#nixos\"" ;;
+    rebuild|switch) tui "Rebuild Switch (${prof})" "sudo nixos-rebuild switch --flake \"${fdir}#${prof}\"" ;;
+    rebuild-maxy)   tui "Rebuild Maxy" "sudo nixos-rebuild switch --flake \"${fdir}#maxy\"" ;;
+    rebuild-nixy)   tui "Rebuild Nixy" "sudo nixos-rebuild switch --flake \"${fdir}#nixy\"" ;;
+    update|upgrade) tui "Flake Update (${prof})" "nix flake update --flake \"${fdir}\" && sudo nixos-rebuild switch --flake \"${fdir}#${prof}\"" ;;
     rollback)       tui "Rollback" "sudo nixos-rebuild switch --rollback" ;;
     gc|clean)       tui "Garbage Collect" "nix-collect-garbage -d" ;;
     generations|list) tui "Generations" "nixos-rebuild list-generations" ;;
     menu)
       local fh=0 ch; [ "${2:-}" = "--from-hub" ] && fh=1
-      ch="$(printf '%s\n' "  Rebuild" "󰚰  Update" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" "  Packages" "  Edit Flake" | rofi_sub "$fh" "  NixOS")"
+      ch="$(printf '%s\n' "  Rebuild (${prof})" "  Switch to Maxy" "  Switch to Nixy" "󰚰  Update Flake" "󰕌  Rollback" "󰃢  Clean Store" "󰋚  Generations" "  Packages" "  Edit Flake" | rofi_sub "$fh" "  NixOS")"
       case "$ch" in
+        *"Switch to Maxy"*) do_nixos rebuild-maxy ;;
+        *"Switch to Nixy"*) do_nixos rebuild-nixy ;;
         *"Rebuild"*) do_nixos rebuild ;; *"Update"*) do_nixos update ;; *"Rollback"*) do_nixos rollback ;;
         *"Clean"*) do_nixos gc ;; *"Generations"*) do_nixos generations ;;
         *"Packages"*) nohup kitty -e nvim "$(if [ -f "$fdir/home.nix" ]; then echo "$fdir/home.nix"; else echo "$fdir/flake.nix"; fi)" >/dev/null 2>&1 & ;;
@@ -410,48 +579,48 @@ do_nixos() { local fdir="/etc/nixos"
       esac ;;
   esac; }
 TOOL="${0##*/}"
-[ "$TOOL" = "omarchy-ctl" ] && { TOOL="${1:-}"; shift || true; }
+[[ "$TOOL" == @(omarchy-ctl|omarchy-ctl.sh) ]] && { TOOL="${1:-}"; shift || true; }
 case "$TOOL" in
-  swww)                      exec awww "$@" ;;
-  swww-daemon)               exec awww-daemon "$@" ;;
-  set-theme)                 case "${1:-}" in -m|--menu|menu) exec omarchy-theme menu ;; -l|--list|list) shift; exec omarchy-theme list "$@" ;; -c|--current|current) shift; exec omarchy-theme current "$@" ;; "") exec omarchy-theme set tokyo-night ;; *) exec omarchy-theme set "$@" ;; esac ;;
-  omarchy-matugen)           exec omarchy-theme matugen "$@" ;;
-  cycle-wallpaper)           if [ "${1:-}" = "--restore" ]; then exec omarchy-wallpaper restore; else exec omarchy-wallpaper "${1:-next}"; fi ;;
-  omarchy-wallpaper-picker)  exec omarchy-wallpaper menu "$@" ;;
-  omarchy-osd)               do_osd "$@" ;;
-  omarchy-audio-volume)      do_audio_volume "$@" ;;
-  omarchy-audio-switch)      do_audio_switch "$@" ;;
-  omarchy-brightness)        do_brightness "$@" ;;
-  omarchy-toggle-idle)       do_toggle_idle "$@" ;;
-  omarchy-toggle-nightlight) do_toggle_nightlight "$@" ;;
-  omarchy-toggle-dnd)        do_toggle_dnd "$@" ;;
-  omarchy-toggle-gaps)       do_toggle_gaps "$@" ;;
-  omarchy-window-pop)        do_window_pop ;;
-  omarchy-bar-toggle)        do_bar_toggle "$@" ;;
-  omarchy-font)              do_font "$@" ;;
-  omarchy-powerprofile)      do_powerprofile "$@" ;;
-  omarchy-monitor-scale)     do_monitor_scale "$@" ;;
-  omarchy-screenshot)        do_screenshot "$@" ;;
-  omarchy-screenrecord)      do_screenrecord "$@" ;;
-  omarchy-ocr)               do_scan_region ocr tesseract "OCR" ;;
-  omarchy-qr)                do_scan_region qr zbarimg "QR" ;;
-  omarchy-clipboard)         do_clipboard "$@" ;;
-  omarchy-emoji)             do_emoji "$@" ;;
-  omarchy-keybinds)          do_keybinds "$@" ;;
-  omarchy-webapp)            do_webapp "$@" ;;
-  omarchy-nixos)             do_nixos "$@" ;;
-  omarchy-lock)              [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl switchxkblayout all 0 >/dev/null 2>&1 || true; pidof hyprlock >/dev/null 2>&1 || exec hyprlock ;;
-  omarchy-about)             exec omarchy-launch-or-focus "About NixOS" kitty --class floating-tui -T "About NixOS" sh -c 'clear; echo ""; fastfetch 2>/dev/null || uname -a; printf "\n  Press Enter to close..."; IFS= read -r _' ;;
-  omarchy-launch-or-focus)
+  swww)                                              exec awww "$@" ;;
+  swww-daemon)                                       exec awww-daemon "$@" ;;
+  set-theme)                                         case "${1:-}" in -m|--menu|menu) exec quickshell-bar compact theme ;; -l|--list|list) shift; exec omarchy-theme list "$@" ;; -c|--current|current) shift; exec omarchy-theme current "$@" ;; "") exec omarchy-theme set tokyo-night ;; *) exec omarchy-theme set "$@" ;; esac ;;
+  omarchy-matugen|matugen)                           exec omarchy-theme matugen "$@" ;;
+  cycle-wallpaper)                                   if [ "${1:-}" = "--restore" ]; then exec omarchy-wallpaper restore; else exec omarchy-wallpaper "${1:-next}"; fi ;;
+  omarchy-wallpaper-picker|wallpaper-picker)         exec quickshell-bar compact walls ;;
+  omarchy-osd|osd)                                   do_osd "$@" ;;
+  omarchy-audio-volume|audio-volume)                 do_audio_volume "$@" ;;
+  omarchy-audio-switch|audio-switch)                 do_audio_switch "$@" ;;
+  omarchy-brightness|brightness)                     do_brightness "$@" ;;
+  omarchy-toggle-idle|toggle-idle)                   do_toggle_idle "$@" ;;
+  omarchy-toggle-nightlight|toggle-nightlight)       do_toggle_nightlight "$@" ;;
+  omarchy-toggle-dnd|toggle-dnd)                     do_toggle_dnd "$@" ;;
+  omarchy-toggle-gaps|toggle-gaps)                   do_toggle_gaps "$@" ;;
+  omarchy-window-pop|window-pop)                     do_window_pop ;;
+  omarchy-bar-toggle|bar-toggle)                     do_bar_toggle "$@" ;;
+  omarchy-font|font)                                 do_font "$@" ;;
+  omarchy-powerprofile|powerprofile)                 do_powerprofile "$@" ;;
+  omarchy-monitor-scale|monitor-scale)               do_monitor_scale "$@" ;;
+  omarchy-screenshot|omarchy-cmd-screenshot|screenshot|cmd-screenshot) do_screenshot "$@" ;;
+  omarchy-screenrecord|screenrecord)                 do_screenrecord "$@" ;;
+  omarchy-ocr|ocr)                                   do_scan_region ocr tesseract "OCR" ;;
+  omarchy-qr|qr)                                     do_scan_region qr zbarimg "QR" ;;
+  omarchy-clipboard|clipboard)                       do_clipboard "$@" ;;
+  omarchy-emoji|emoji)                               do_emoji "$@" ;;
+  omarchy-keybinds|keybinds)                         do_keybinds "$@" ;;
+  omarchy-webapp|webapp)                             do_webapp "$@" ;;
+  omarchy-nixos|nixos)                               do_nixos "$@" ;;
+  omarchy-lock|omarchy-lock-screen|lock|lock-screen) do_lock "$@" ;;
+  omarchy-about|about)                               exec omarchy-launch-or-focus "About NixOS" kitty --class floating-tui -T "About NixOS" sh -c 'clear; echo ""; fastfetch 2>/dev/null || uname -a; printf "\n  Press Enter to close..."; IFS= read -r _' ;;
+  omarchy-launch-or-focus|launch-or-focus)
     pat="${1:-}"; shift; [ $# -gt 0 ] || set -- "$pat"
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
       addr="$(hyprctl clients -j 2>/dev/null | jq -r --arg p "$pat" 'map(select(((.class//"")|test($p;"i")) or ((.title//"")|test($p;"i"))))[0].address//empty' || true)"
       [ -n "$addr" ] && { hyprctl dispatch focuswindow "address:$addr" >/dev/null 2>&1 || true; exit 0; }; fi
     nohup "$@" >/dev/null 2>&1 & ;;
-  omarchy-cmd-terminal-cwd)
+  omarchy-cmd-terminal-cwd|cmd-terminal-cwd)
     wpid=""
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then wpid="$(hyprctl activewindow -j 2>/dev/null | jq -r '.pid//empty' || true)"
-    elif pgrep -u "$UID_NUM" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then wpid="$(mmsg get focusing-client 2>/dev/null | jq -r '.pid//empty' || true)"; fi
+    elif [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] || pgrep -u "$UID_NUM" -x '\.?mango(-wrapped)?' >/dev/null 2>&1; then wpid="$(mmsg get focusing-client 2>/dev/null | jq -r '.pid//empty' || true)"; fi
     if [ -n "$wpid" ] && [ -d "/proc/$wpid" ]; then
       for ch in $(cat "/proc/$wpid/task/"*/children 2>/dev/null || true); do
         for gc in $(cat "/proc/$ch/task/"*/children 2>/dev/null || true) "$ch"; do

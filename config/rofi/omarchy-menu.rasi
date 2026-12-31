@@ -1,16 +1,18 @@
 /**
- * NixOS Control Menu — Narrow Vertical Portrait Rofi Theme (230px x 10 lines)
- * Sharp 0px corners, live-synced via ~/.config/current-theme/rofi.rasi
+ * Maxy Control Menu — Material You (M3) Centered Frosted Rofi Card (520px)
+ * Extra-large 26px M3 container, 22px Pixel stadium search bar, 18px pill rows
+ * over compositor layer blur + 30px unicolor frosted glass icons
  **/
+
+configuration {
+    show-icons:                 true;
+    icon-theme:                 "Maxy-Mono-Blue";
+}
 
 @import "~/.config/current-theme/rofi.rasi"
 
-configuration {
-    show-icons:                 false;
-}
-
 * {
-    font:                       "JetBrainsMono Nerd Font 10";
+    font:                       "JetBrainsMono Nerd Font 11";
     background-color:           transparent;
     text-color:                 @fg;
 }
@@ -19,84 +21,115 @@ window {
     transparency:               "real";
     location:                   center;
     anchor:                     center;
-    width:                      230px;
-    border:                     2px solid;
-    border-color:               @accent;
-    border-radius:              0px;
-    background-color:           @bg;
+    width:                      520px;
+    y-offset:                   -40px;
+    border:                     1px solid;
+    border-color:               #ffffff2e;
+    border-radius:              26px;
+    background-color:           #1a1d24bf;
 }
 
 mainbox {
-    spacing:                    6px;
-    padding:                    8px;
+    spacing:                    12px;
+    padding:                    16px;
     orientation:                vertical;
+    background-color:           transparent;
     children:                   [ "inputbar", "listview" ];
 }
 
 inputbar {
-    spacing:                    6px;
-    padding:                    4px 8px;
-    border-radius:              0px;
-    background-color:           @bg-alt;
+    spacing:                    12px;
+    padding:                    12px 18px;
+    border-radius:              22px;
+    background-color:           #ffffff14;
     border:                     1px solid;
-    border-color:               @border-col;
+    border-color:               #ffffff26;
     text-color:                 @fg;
     children:                   [ "prompt", "entry" ];
 }
 
 prompt {
-    text-color:                 @accent;
-    font:                       "JetBrainsMono Nerd Font Bold 10";
+    text-color:                 #7dc4e4;
+    vertical-align:             0.5;
+    font:                       "JetBrainsMono Nerd Font Bold 11";
 }
 
 entry {
     text-color:                 @fg;
-    placeholder:                "Filter...";
+    vertical-align:             0.5;
+    placeholder:                "Filter commands...";
     placeholder-color:          @fg-muted;
 }
 
 listview {
     columns:                    1;
-    lines:                      10;
+    lines:                      8;
     cycle:                      true;
     dynamic:                    true;
     scrollbar:                  false;
     layout:                     vertical;
     fixed-height:               false;
     fixed-columns:              true;
-    spacing:                    2px;
-    padding:                    2px 0px 0px 0px;
+    spacing:                    6px;
+    padding:                    4px 0px 0px 0px;
 }
 
 element {
-    spacing:                    6px;
-    padding:                    5px 8px;
-    border-radius:              0px;
+    spacing:                    14px;
+    padding:                    10px 14px;
+    border:                     1px solid;
+    border-color:               transparent;
+    border-radius:              18px;
     background-color:           transparent;
     text-color:                 @fg;
     cursor:                     pointer;
     orientation:                horizontal;
+    children:                   [ "element-icon", "element-text" ];
 }
 
 element normal.normal,
 element alternate.normal {
     background-color:           transparent;
     text-color:                 @fg;
+    border-color:               transparent;
 }
 
 element normal.active,
 element alternate.active {
-    background-color:           @surface;
-    text-color:                 @accent;
-    border:                     0px 0px 0px 2px;
-    border-color:               @accent;
+    background-color:           #7dc4e41a;
+    text-color:                 #7dc4e4;
+    border:                     1px solid;
+    border-color:               #7dc4e438;
 }
 
 element selected.normal,
 element selected.active {
-    background-color:           @accent;
-    text-color:                 @selected-fg;
-    border:                     0px;
+    background-color:           #7dc4e42e;
+    text-color:                 #ffffff;
+    border:                     1px solid;
+    border-color:               #7dc4e459;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    background-color:           #ff586922;
+    text-color:                 @urgent;
+    border:                     1px solid;
+    border-color:               #ff586944;
+}
+
+element selected.urgent {
+    background-color:           #ff586938;
+    text-color:                 #ffffff;
+    border:                     1px solid;
+    border-color:               #ff586966;
+}
+
+element-icon {
+    background-color:           transparent;
+    size:                       30px;
+    vertical-align:             0.5;
+    cursor:                     inherit;
 }
 
 element-text {

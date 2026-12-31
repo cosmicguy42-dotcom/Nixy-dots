@@ -1,0 +1,145 @@
+/**
+ * Minimalist Compact Rofi Configuration
+ * Live-synced with ~/.config/current-theme/rofi.rasi
+ **/
+
+configuration {
+    modi:                       "drun,run,filebrowser,window";
+    show-icons:                 true;
+    display-drun:               "  アプリ";
+    display-run:                "逃げろ";
+    display-filebrowser:        "ファイル";
+    display-window:             "ディスプレイ";
+    drun-display-format:        "{name}";
+    window-format:              "{w} · {c} · {t}";
+    font:                       "JetBrainsMono NF ExtraLight 11";
+    icon-theme:                 "Papirus";
+    disable-history:            false;
+    click-to-exit:              true;
+    drun-use-desktop-cache:     false;
+}
+
+@import "~/.config/current-theme/rofi.rasi"
+
+* {
+    foreground:                 @fg;
+    border-color:               @border-col;
+    font:                       "JetBrainsMono NF ExtraLight 11";
+    background-color:           transparent;
+    text-color:                 @fg;
+}
+
+window {
+    transparency:               "real";
+    location:                   center;
+    anchor:                     center;
+    width:                      240px;
+    x-offset:                   0px;
+    y-offset:                   0px;
+    enabled:                    true;
+    border:                     2px solid;
+    border-color:               @border-color;
+    border-radius:              0px;
+    background-color:           @bg;
+    cursor:                     "default";
+}
+
+mainbox {
+    enabled:                    true;
+    spacing:                    6px;
+    padding:                    8px;
+    orientation:                vertical;
+    children:                   [ "inputbar", "listview" ];
+}
+
+inputbar {
+    enabled:                    true;
+    spacing:                    8px;
+    padding:                    5px 8px;
+    border-radius:              0px;
+    background-color:           @bg-alt;
+    border:                     1px solid;
+    border-color:               @border-col;
+    text-color:                 @fg;
+    children:                   [ "prompt", "entry" ];
+}
+
+prompt {
+    enabled:                    true;
+    background-color:           transparent;
+    text-color:                 @accent;
+    font:                       "JetBrainsMono NF ExtraLight 11";
+}
+
+entry {
+    enabled:                    true;
+    background-color:           transparent;
+    text-color:                 @fg;
+    cursor:                     text;
+    placeholder:                "Search...";
+    placeholder-color:          @fg-muted;
+}
+
+listview {
+    enabled:                    true;
+    columns:                    1;
+    lines:                      10;
+    cycle:                      true;
+    dynamic:                    true;
+    scrollbar:                  false;
+    layout:                     vertical;
+    reverse:                    false;
+    fixed-height:               true;
+    fixed-columns:              true;
+    spacing:                    2px;
+    padding:                    2px 0px 0px 0px;
+    background-color:           transparent;
+}
+
+element {
+    enabled:                    true;
+    spacing:                    8px;
+    padding:                    5px 8px;
+    border-radius:              0px;
+    background-color:           transparent;
+    text-color:                 @fg;
+    cursor:                     pointer;
+    orientation:                horizontal;
+}
+
+element normal.normal {
+    background-color:           transparent;
+    text-color:                 @fg;
+}
+
+element selected.normal {
+    background-color:           @accent;
+    text-color:                 @selected-fg;
+    border:                     0px;
+}
+
+element alternate.normal {
+    background-color:           transparent;
+    text-color:                 @fg;
+}
+
+element-icon {
+    background-color:           transparent;
+    size:                       18px;
+    cursor:                     inherit;
+}
+
+element-text {
+    background-color:           transparent;
+    text-color:                 inherit;
+    cursor:                     inherit;
+    vertical-align:             0.5;
+    horizontal-align:           0.0;
+}
+
+error-message {
+    padding:                    10px;
+    border-radius:              0px;
+    background-color:           @bg;
+    text-color:                 @fg;
+}

@@ -1,63 +1,140 @@
+/**
+ * Maxy Session Power Menu — Material You (M3) Centered Frosted Rofi Card (520px)
+ * Extra-large 26px M3 container, 22px Pixel stadium search bar, 18px pill rows
+ **/
+
+configuration {
+    show-icons:                 true;
+    icon-theme:                 "Maxy-Mono-Blue";
+}
+
 @import "~/.config/current-theme/rofi.rasi"
 
 * {
-    background-color: transparent;
-    text-color: @fg;
-    font: "JetBrainsMono Nerd Font 10.5";
+    background-color:           transparent;
+    text-color:                 @fg;
+    font:                       "JetBrainsMono Nerd Font 11";
 }
 
 window {
-    background-color: @bg;
-    border: 2px solid;
-    border-color: @accent;
-    border-radius: 0px;
-    width: 240px;
-    padding: 8px;
-    location: center;
+    transparency:               "real";
+    location:                   center;
+    anchor:                     center;
+    width:                      520px;
+    y-offset:                   -40px;
+    border:                     1px solid;
+    border-color:               #ffffff2e;
+    border-radius:              26px;
+    background-color:           #1a1d24bf;
 }
 
 mainbox {
-    children: [ inputbar, listview ];
-    spacing: 6px;
+    spacing:                    12px;
+    padding:                    16px;
+    orientation:                vertical;
+    background-color:           transparent;
+    children:                   [ "inputbar", "listview" ];
 }
 
 inputbar {
-    children: [ prompt ];
-    background-color: @bg-alt;
-    padding: 5px 8px;
-    border: 1px solid;
-    border-color: @border-col;
-    border-radius: 0px;
+    spacing:                    12px;
+    padding:                    12px 18px;
+    border-radius:              22px;
+    background-color:           #ffffff14;
+    border:                     1px solid;
+    border-color:               #ffffff26;
+    text-color:                 @fg;
+    children:                   [ "prompt", "entry" ];
 }
 
 prompt {
-    text-color: @accent;
-    font: "JetBrainsMono Nerd Font Bold 10.5";
+    text-color:                 #7dc4e4;
+    vertical-align:             0.5;
+    font:                       "JetBrainsMono Nerd Font Bold 11";
+}
+
+entry {
+    text-color:                 @fg;
+    vertical-align:             0.5;
+    placeholder:                "Session action...";
+    placeholder-color:          @fg-muted;
 }
 
 listview {
-    lines: 5;
-    spacing: 2px;
-    scrollbar: false;
+    columns:                    1;
+    lines:                      5;
+    cycle:                      true;
+    dynamic:                    true;
+    scrollbar:                  false;
+    layout:                     vertical;
+    fixed-height:               false;
+    fixed-columns:              true;
+    spacing:                    6px;
+    padding:                    4px 0px 0px 0px;
 }
 
 element {
-    padding: 5px 8px;
-    border-radius: 0px;
+    spacing:                    14px;
+    padding:                    10px 14px;
+    border:                     1px solid;
+    border-color:               transparent;
+    border-radius:              18px;
+    background-color:           transparent;
+    text-color:                 @fg;
+    cursor:                     pointer;
+    orientation:                horizontal;
+    children:                   [ "element-icon", "element-text" ];
 }
 
-element normal.normal {
-    text-color: @fg;
+element normal.normal,
+element alternate.normal {
+    background-color:           transparent;
+    text-color:                 @fg;
+    border-color:               transparent;
 }
 
-element selected.normal {
-    background-color: @accent;
-    text-color: @selected-fg;
-    border: 0px;
+element normal.active,
+element alternate.active {
+    background-color:           #7dc4e41a;
+    text-color:                 #7dc4e4;
+    border:                     1px solid;
+    border-color:               #7dc4e438;
+}
+
+element selected.normal,
+element selected.active {
+    background-color:           #7dc4e42e;
+    text-color:                 #ffffff;
+    border:                     1px solid;
+    border-color:               #7dc4e459;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    background-color:           #ff586922;
+    text-color:                 @urgent;
+    border:                     1px solid;
+    border-color:               #ff586944;
+}
+
+element selected.urgent {
+    background-color:           #ff586938;
+    text-color:                 #ffffff;
+    border:                     1px solid;
+    border-color:               #ff586966;
+}
+
+element-icon {
+    background-color:           transparent;
+    size:                       30px;
+    vertical-align:             0.5;
+    cursor:                     inherit;
 }
 
 element-text {
-    background-color: inherit;
-    text-color: inherit;
-    cursor: inherit;
+    background-color:           transparent;
+    text-color:                 inherit;
+    cursor:                     inherit;
+    vertical-align:             0.5;
+    horizontal-align:           0.0;
 }

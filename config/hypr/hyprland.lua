@@ -1,16 +1,24 @@
 -- =============================================================================
--- Hyprland Lua Configuration (~/.config/hypr/hyprland.lua)
--- Layout: US (QWERTY) / French (AZERTY) | Corners: Square (rounding = 0) | Keybinds: Niri + Omarchy
+-- Hyprland Lua Configuration (~/.config/hypr/hyprland.lua) — Maxy Frosted Glass
+-- Layout: US (QWERTY) / French (AZERTY) | macOS Squircles (rounding=15, power=4.0)
+-- Synced 1:1 with ~/.config/hypr/hyprland.conf (Hyprland 0.57 Lua API)
 -- =============================================================================
 
 ------------------
 ---- MONITORS ----
 ------------------
 hl.monitor({
-	output = "",
+	output = "eDP-1",
 	mode = "preferred",
 	position = "auto",
 	scale = 1.2,
+})
+
+hl.monitor({
+	output = "",
+	mode = "preferred",
+	position = "auto",
+	scale = 1.0,
 })
 
 -------------------
@@ -18,17 +26,22 @@ hl.monitor({
 -------------------
 local function start_kb_notify()
 	hl.exec_cmd(
-		[[sh -c 'pkill -f "^nc -U .*socket2\.sock"; sock="$XDG_RUNTIME_DIR/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket2.sock"; [ -S "$sock" ] || exit 0; last=""; nc -U "$sock" | while IFS= read -r line; do case "$line" in activelayout\>\>*) layout="${line#*,}"; if [ "$layout" != "$last" ]; then last="$layout"; notify-send -u low -t 1500 -h string:x-dunst-stack-tag:kb-layout "Keyboard Layout" "$layout"; if [ "$layout" = "French" ]; then hyprctl switchxkblayout all 1 >/dev/null; else hyprctl switchxkblayout all 0 >/dev/null; fi; fi;; esac; done']]
+		[[sh -c 'pkill -f "^nc -U .*socket2\.sock"; sock="${XDG_RUNTIME_DIR:-}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket2.sock"; [ -S "$sock" ] || exit 0; last=""; nc -U "$sock" | while IFS= read -r line; do case "$line" in activelayout\>\>*) layout="${line#*,}"; if [ "$layout" != "$last" ]; then last="$layout"; notify-send -u low -t 1500 -h string:x-dunst-stack-tag:kb-layout "Keyboard Layout" "$layout"; if [ "$layout" = "French" ]; then hyprctl switchxkblayout all 1 >/dev/null; else hyprctl switchxkblayout all 0 >/dev/null; fi; fi;; esac; done']]
 	)
 end
 
 hl.on("hyprland.start", function()
 	hl.exec_cmd("dbus-update-activation-environment --systemd DISPLAY HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
+	hl.exec_cmd("polkit-kde-agent")
+	hl.exec_cmd("hypridle")
+	hl.exec_cmd("hyprsunset")
+	hl.exec_cmd("dunst")
 	hl.exec_cmd("swww-daemon")
 	hl.exec_cmd("quickshell-bar start")
 	hl.exec_cmd("omarchy-wallpaper restore")
 	hl.exec_cmd("wl-paste --type text --watch cliphist store")
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
+	hl.exec_cmd("wl-clip-persist --clipboard regular")
 	start_kb_notify()
 end)
 
@@ -39,24 +52,36 @@ end)
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
-hl.env("XCURSOR_SIZE", "12")
-hl.env("HYPRCURSOR_SIZE", "12")
+hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Ice")
+hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("NIXOS_OZONE_WL", "1")
+hl.env("GDK_BACKEND", "wayland,x11,*")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("SDL_VIDEODRIVER", "wayland")
+hl.env("CLUTTER_BACKEND", "wayland")
+hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
+hl.env("XDG_SESSION_TYPE", "wayland")
+hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 
 -----------------------
 ---- LOOK AND FEEL ----
 -----------------------
-local omarchy_ok, omarchy_colors = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/omarchy-colors.lua")
-if not omarchy_ok or type(omarchy_colors) ~= "table" then
-	omarchy_colors = {
-		active_border = "rgba(7aa2f7ff)",
-		inactive_border = "rgba(3b4261ff)",
-	}
+local default_borders = {
+	active_border = { colors = { "rgba(ffffff2b)", "rgba(7dc4e424)" }, angle = 45 },
+	inactive_border = "rgba(ffffff12)",
+}
+
+local omarchy_ok, omarchy_colors = pcall(dofile, (os.getenv("HOME") or "") .. "/.config/hypr/omarchy-colors.lua")
+if not omarchy_ok or type(omarchy_colors) ~= "table" or omarchy_colors.active_border == nil then
+	omarchy_colors = default_borders
 end
 
 hl.config({
 	general = {
-		gaps_in = 0,
-		gaps_out = 0,
+		gaps_in = 4,
+		gaps_out = 8,
 		border_size = 1,
 
 		col = omarchy_colors,
@@ -67,26 +92,28 @@ hl.config({
 	},
 
 	decoration = {
-		rounding = 0,
-		rounding_power = 2.0,
+		rounding = 15,
+		rounding_power = 4.0,
 
-		active_opacity = 1.0,
-		inactive_opacity = 0.92,
+		active_opacity = 0.93,
+		inactive_opacity = 0.87,
+		fullscreen_opacity = 1.0,
 
 		shadow = {
 			enabled = true,
-			range = 30,
+			range = 20,
 			render_power = 3,
-			color = "rgba(00000077)",
-			offset = { 0, 5 },
+			color = "rgba(00000066)",
 		},
 
 		blur = {
 			enabled = true,
-			size = 6,
-			passes = 4,
+			size = 8,
+			passes = 3,
 			xray = false,
-			vibrancy = 0.1696,
+			vibrancy = 0.17,
+			noise = 0.012,
+			popups = true,
 		},
 	},
 
@@ -96,6 +123,7 @@ hl.config({
 
 	dwindle = {
 		preserve_split = true,
+		force_split = 2,
 	},
 
 	master = {
@@ -111,6 +139,11 @@ hl.config({
 	misc = {
 		force_default_wallpaper = 0,
 		disable_hyprland_logo = true,
+		disable_splash_rendering = true,
+	},
+
+	xwayland = {
+		force_zero_scaling = true,
 	},
 
 	binds = {
@@ -142,9 +175,9 @@ hl.animation({ leaf = "windowsMove", enabled = true, speed = 4.5, bezier = "smoo
 hl.animation({ leaf = "fadeIn", enabled = true, speed = 4, bezier = "smoothOut" })
 hl.animation({ leaf = "fadeOut", enabled = true, speed = 2.5, bezier = "easeInOutCubic" })
 hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "smoothOut" })
-hl.animation({ leaf = "layers", enabled = true, speed = 4, bezier = "smoothOut", style = "popin 90%" })
-hl.animation({ leaf = "layersIn", enabled = true, speed = 4, bezier = "smoothOut", style = "popin 90%" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 3.5, bezier = "smoothInOut", style = "popin 92%" })
+hl.animation({ leaf = "layers", enabled = true, speed = 4, bezier = "smoothOut", style = "fade" })
+hl.animation({ leaf = "layersIn", enabled = true, speed = 4, bezier = "smoothOut", style = "fade" })
+hl.animation({ leaf = "layersOut", enabled = true, speed = 3.5, bezier = "smoothInOut", style = "fade" })
 hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 3.5, bezier = "smoothOut" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 3, bezier = "smoothInOut" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "easy", style = "slide" })
@@ -169,6 +202,7 @@ hl.config({
 		touchpad = {
 			tap_to_click = true,
 			natural_scroll = true,
+			disable_while_typing = true,
 		},
 	},
 })
@@ -181,35 +215,68 @@ hl.gesture({
 
 local mod = "SUPER"
 
--- Applications & Omarchy Launchers
+-- Applications, Spotlight & Dynamic Island
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd("kitty"))
-hl.bind(mod .. " + ALT + Return", hl.dsp.exec_cmd([[sh -c 'kitty --directory "$(omarchy-cmd-terminal-cwd)"']]))
-hl.bind(mod .. " + T", hl.dsp.exec_cmd("kitty -- nvim ~/.config/hypr/hyprland.lua"))
-hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("omarchy-theme menu"), { dont_inhibit = true })
+hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd([[sh -c 'kitty --directory "$(omarchy-cmd-terminal-cwd)"']]))
+
+-- Spotlight Launcher (US & FR Space / KP_Space / nobreakspace / U202F / AltGr parity)
+hl.bind(mod .. " + Space", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind(mod .. " + KP_Space", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind(mod .. " + nobreakspace", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind(mod .. " + U202F", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind("ALT + Space", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind("ALT + KP_Space", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind("ALT + nobreakspace", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind("ALT + U202F", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind("MOD5 + Space", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind("MOD5 + nobreakspace", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+hl.bind("MOD5 + U202F", hl.dsp.exec_cmd([[sh -c 'quickshell-bar spotlight || omarchy-menu apps']]), { dont_inhibit = true })
+
+-- Maxy Control Menu (Super+Shift+Spc == Super+Shift+Space across US & FR layouts)
+hl.bind(mod .. " + SHIFT + Space", hl.dsp.exec_cmd("omarchy-menu"), { dont_inhibit = true })
+hl.bind(mod .. " + SHIFT + KP_Space", hl.dsp.exec_cmd("omarchy-menu"), { dont_inhibit = true })
+hl.bind(mod .. " + SHIFT + nobreakspace", hl.dsp.exec_cmd("omarchy-menu"), { dont_inhibit = true })
+hl.bind(mod .. " + SHIFT + U202F", hl.dsp.exec_cmd("omarchy-menu"), { dont_inhibit = true })
+
+-- Pure #000000 Dynamic Island Hub & Dedicated Compact Popups
+hl.bind(mod .. " + I", hl.dsp.exec_cmd("quickshell-bar island hub"), { dont_inhibit = true })
+hl.bind(mod .. " + M", hl.dsp.exec_cmd("quickshell-bar compact sound"), { dont_inhibit = true })
+hl.bind(mod .. " + W", hl.dsp.exec_cmd("quickshell-bar compact walls"), { dont_inhibit = true })
+hl.bind(mod .. " + T", hl.dsp.exec_cmd("quickshell-bar compact theme"), { dont_inhibit = true })
+hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("quickshell-bar compact network"), { dont_inhibit = true })
+hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd("quickshell-bar compact bt"), { dont_inhibit = true })
+
+hl.bind(mod .. " + CTRL + T", hl.dsp.exec_cmd("kitty --class floating-btop -e btop"))
 hl.bind(mod .. " + L", hl.dsp.exec_cmd("omarchy-lock"))
+hl.bind(mod .. " + SHIFT + L", hl.dsp.exec_cmd("omarchy-lock"))
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("emacs"))
+hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd("kitty -e emacs -nw"))
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("librewolf"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("spotify"))
-hl.bind(mod .. " + Space", hl.dsp.exec_cmd("omarchy-menu"), { dont_inhibit = true })
-hl.bind(mod .. " + CTRL + O", hl.dsp.exec_cmd("omarchy-menu --menu toggle"), { dont_inhibit = true })
-hl.bind(mod .. " + CTRL + C", hl.dsp.exec_cmd("omarchy-menu --menu capture"), { dont_inhibit = true })
 hl.bind(mod .. " + CTRL + E", hl.dsp.exec_cmd("omarchy-emoji"), { dont_inhibit = true })
 hl.bind(mod .. " + CTRL + V", hl.dsp.exec_cmd("omarchy-clipboard"), { dont_inhibit = true })
 hl.bind("CTRL + ALT + K", hl.dsp.exec_cmd("omarchy-keybinds"), { dont_inhibit = true })
 
 hl.bind(mod .. " + P", hl.dsp.exec_cmd("~/.config/rofi/powermenu.sh"), { dont_inhibit = true })
-hl.bind(mod .. " + H", hl.dsp.exec_cmd("noctalia-shell ipc call controlCenter toggle"))
-hl.bind(mod .. " + W", hl.dsp.exec_cmd("omarchy-wallpaper menu"), { dont_inhibit = true })
-hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("omarchy-wallpaper menu"), { dont_inhibit = true })
-hl.bind(mod .. " + CTRL + Space", hl.dsp.exec_cmd("omarchy-wallpaper next"), { dont_inhibit = true })
+hl.bind(mod .. " + CTRL + Space", hl.dsp.exec_cmd("cycle-wallpaper"), { dont_inhibit = true })
 
-hl.bind(mod .. " + Y", hl.dsp.exec_cmd("kitty -- yazi"))
+hl.bind(mod .. " + Y", hl.dsp.exec_cmd("kitty -e yazi"))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd("pcmanfm-qt"))
 hl.bind(mod .. " + G", hl.dsp.exec_cmd("kitty -- agy --dangerously-skip-permissions"))
-hl.bind(mod .. " + ALT + S", hl.dsp.exec_cmd("pkill orca || exec orca"), { locked = true })
+hl.bind(mod .. " + CTRL + A", hl.dsp.exec_cmd("pkill orca || exec orca"), { locked = true })
 hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("quickshell-bar restart"))
 
--- Audio & Media (±1% step with Quickshell OSD, allow when locked)
+-- System Toggles & Dunst Notifications
+hl.bind(mod .. " + SHIFT + BackSpace", hl.dsp.exec_cmd("omarchy-toggle-gaps"))
+hl.bind(mod .. " + CTRL + I", hl.dsp.exec_cmd("omarchy-toggle-idle"))
+hl.bind(mod .. " + CTRL + N", hl.dsp.exec_cmd("omarchy-toggle-nightlight"))
+hl.bind(mod .. " + comma", hl.dsp.exec_cmd("dunstctl close"))
+hl.bind(mod .. " + SHIFT + comma", hl.dsp.exec_cmd("dunstctl close-all"))
+hl.bind(mod .. " + CTRL + SHIFT + comma", hl.dsp.exec_cmd("omarchy-toggle-dnd"))
+hl.bind(mod .. " + slash", hl.dsp.exec_cmd("omarchy-monitor-scale up"))
+hl.bind(mod .. " + SHIFT + slash", hl.dsp.exec_cmd("omarchy-monitor-scale down"))
+
+-- Audio & Media (±1% step with bottom OSD, allow when locked)
 hl.bind(
 	"XF86AudioRaiseVolume",
 	hl.dsp.exec_cmd("omarchy-audio-volume raise"),
@@ -230,7 +297,7 @@ hl.bind("XF86AudioStop", hl.dsp.exec_cmd("playerctl stop"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 
--- Brightness (with Quickshell OSD)
+-- Brightness (routed via bottom OSD)
 hl.bind(
 	"XF86MonBrightnessUp",
 	hl.dsp.exec_cmd("omarchy-brightness up"),
@@ -254,6 +321,7 @@ hl.bind(
 
 -- Close Window
 hl.bind(mod .. " + Q", hl.dsp.window.close())
+hl.bind(mod .. " + SHIFT + Q", hl.dsp.window.close())
 
 -- Focus Windows / Columns
 hl.bind(mod .. " + left", hl.dsp.focus({ direction = "left" }))
@@ -275,13 +343,12 @@ hl.bind(mod .. " + SHIFT + K", hl.dsp.window.move({ direction = "right" }))
 hl.bind(mod .. " + CTRL + Home", hl.dsp.window.move({ direction = "left" }))
 hl.bind(mod .. " + CTRL + End", hl.dsp.window.move({ direction = "right" }))
 
--- Move Window to Workspace Up/Down (Niri Mod+Shift+I / Mod+Shift+U & Mod+Ctrl+Page_Down / Up)
+-- Move Window to Workspace Up/Down
 hl.bind(mod .. " + SHIFT + I", hl.dsp.window.move({ workspace = "r+1" }))
 hl.bind(mod .. " + SHIFT + U", hl.dsp.window.move({ workspace = "r-1" }))
 hl.bind(mod .. " + CTRL + Page_Down", hl.dsp.window.move({ workspace = "r+1" }))
 hl.bind(mod .. " + CTRL + Page_Up", hl.dsp.window.move({ workspace = "r-1" }))
 hl.bind(mod .. " + CTRL + U", hl.dsp.window.move({ workspace = "r+1" }))
-hl.bind(mod .. " + CTRL + I", hl.dsp.window.move({ workspace = "r-1" }))
 
 -- Move Window to Monitor
 hl.bind(mod .. " + SHIFT + CTRL + left", hl.dsp.window.move({ monitor = "l" }))
@@ -296,12 +363,11 @@ hl.bind(mod .. " + SHIFT + CTRL + L", hl.dsp.window.move({ monitor = "r" }))
 -- Focus Workspaces Up/Down & Previous
 hl.bind(mod .. " + Page_Down", hl.dsp.focus({ workspace = "r+1" }))
 hl.bind(mod .. " + Page_Up", hl.dsp.focus({ workspace = "r-1" }))
-hl.bind(mod .. " + I", hl.dsp.focus({ workspace = "r+1" }))
 hl.bind(mod .. " + U", hl.dsp.focus({ workspace = "r-1" }))
 hl.bind(mod .. " + Tab", hl.dsp.focus({ workspace = "previous" }))
-hl.bind(mod .. " + O", hl.dsp.workspace.toggle_special("overview"))
+hl.bind(mod .. " + O", hl.dsp.exec_cmd("omarchy-window-pop"))
 hl.bind(mod .. " + S", hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mod .. " + SHIFT + S", function()
+hl.bind(mod .. " + SHIFT + G", function()
 	local win = hl.get_active_window()
 	if win and win.workspace and win.workspace.name == "special:magic" then
 		hl.dispatch(hl.dsp.window.move({ workspace = "r+0" }))
@@ -310,7 +376,7 @@ hl.bind(mod .. " + SHIFT + S", function()
 	end
 end)
 
--- Mouse Wheel Navigation (matching Niri wheel binds)
+-- Mouse Wheel Navigation
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "r+1" }))
 hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "r-1" }))
 hl.bind(mod .. " + CTRL + mouse_down", hl.dsp.window.move({ workspace = "r+1" }))
@@ -352,31 +418,34 @@ for i, key in ipairs(azerty_keys) do
 	hl.bind(mod .. " + SHIFT + " .. num_key, hl.dsp.window.move({ workspace = i }))
 end
 
--- Switch Keyboard Layout (FR <-> US) with Mod+Shift+Space (in addition to Alt+Shift)
-hl.bind(mod .. " + SHIFT + Space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
+-- Switch Keyboard Layout (FR <-> US) with Mod+BackSpace (in addition to Alt+Shift)
+hl.bind(mod .. " + BackSpace", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
 
 -- Sizing, Fullscreen, Floating & Layout
 hl.bind(mod .. " + F", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mod .. " + M", hl.dsp.window.fullscreen({ mode = "maximized" }))
+hl.bind(mod .. " + CTRL + M", hl.dsp.window.fullscreen({ mode = "maximized" }))
 hl.bind(mod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 hl.bind(mod .. " + CTRL + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
 hl.bind(mod .. " + C", hl.dsp.window.center())
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + SHIFT + V", hl.dsp.window.cycle_next({ floating = true }))
-hl.bind(mod .. " + comma", hl.dsp.layout("togglesplit"))
 hl.bind(mod .. " + period", hl.dsp.window.pseudo())
-hl.bind(mod .. " + ALT + parenright", hl.dsp.window.resize({ x = -50, y = 0, relative = true }))
-hl.bind(mod .. " + ALT + equal", hl.dsp.window.resize({ x = 50, y = 0, relative = true }))
+hl.bind(mod .. " + SHIFT + parenright", hl.dsp.window.resize({ x = -50, y = 0, relative = true }))
+hl.bind(mod .. " + SHIFT + equal", hl.dsp.window.resize({ x = 50, y = 0, relative = true }))
 hl.bind(mod .. " + CTRL + R", hl.dsp.exec_cmd("hyprctl dispatch splitratio exact 1.0"))
 
--- Screenshots, OCR & Screenrecording (Omarchy pipeline)
+-- Screenshots, OCR & Screenrecording (Omarchy pipeline + 75% keyboard region binds)
 hl.bind("Print", hl.dsp.exec_cmd("omarchy-screenshot smart"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("omarchy-screenshot full"))
 hl.bind(mod .. " + Print", hl.dsp.exec_cmd("omarchy-screenshot full"))
 hl.bind("CTRL + Print", hl.dsp.exec_cmd("omarchy-screenshot window"))
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("omarchy-screenshot smart"))
+hl.bind(mod .. " + CTRL + S", hl.dsp.exec_cmd("omarchy-screenshot smart"))
 hl.bind(mod .. " + CTRL + Print", hl.dsp.exec_cmd("omarchy-ocr"))
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
+hl.bind(mod .. " + CTRL + SHIFT + Print", hl.dsp.exec_cmd("hyprpicker -a"))
 hl.bind("ALT + Print", hl.dsp.exec_cmd("omarchy-screenrecord region"))
-hl.bind(mod .. " + ALT + Print", hl.dsp.exec_cmd("omarchy-screenrecord both-audio"))
+hl.bind(mod .. " + SHIFT + Print", hl.dsp.exec_cmd("omarchy-screenrecord both-audio"))
 
 -- Escape hatch, Quit & DPMS Power Off
 hl.bind(mod .. " + Escape", hl.dsp.release_input_capture(), { dont_inhibit = true })
@@ -384,9 +453,9 @@ hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
 hl.bind("CTRL + ALT + Delete", hl.dsp.exit())
 hl.bind(mod .. " + SHIFT + P", hl.dsp.dpms("off"))
 
---------------------------------
----- WINDOWS AND WORKSPACES ----
---------------------------------
+----------------------------------------
+---- WINDOW AND FROSTED LAYER RULES ----
+----------------------------------------
 
 -- Ignore maximize requests from all apps
 hl.window_rule({
@@ -409,35 +478,39 @@ hl.window_rule({
 	no_focus = true,
 })
 
--- Firefox / Browser Picture-in-Picture floating
+-- Browser Picture-in-Picture floating & crisp
 hl.window_rule({
-	name = "firefox-pip",
+	name = "browser-pip",
 	match = {
 		title = "^Picture[- ]in[- ]Picture$",
 	},
 	float = true,
+	pin = true,
+	keep_aspect_ratio = true,
+	size = "600 338",
+	opacity = "1.0 1.0",
 })
 
--- Browsers opacity (1.0 active, 0.99 inactive - ported from Niri)
+-- Browsers crisp opacity (1.0 active, 0.98 inactive)
 hl.window_rule({
 	name = "browsers-opacity",
 	match = {
 		class = "(?i)(librewolf|firefox|zen|helium|chrom(e|ium)|brave|vivaldi|epiphany|qutebrowser|floorp|waterfox|thorium)",
 	},
-	opacity = "1.0 0.99",
+	opacity = "1.0 0.98",
 })
 
--- Kitty opacity (0.80 active, 0.85 inactive - ported from Niri)
+-- Terminals use native 0.84 background alpha over compositor blur
 hl.window_rule({
-	name = "kitty-opacity",
-	match = { class = "^kitty$" },
-	opacity = "0.80 0.85",
+	name = "terminals-opacity",
+	match = { class = "^(kitty|foot|footclient)$" },
+	opacity = "1.0 0.96",
 })
 
--- Krita / Media opaque (1.0)
+-- Krita / Media / Satty opaque (1.0)
 hl.window_rule({
-	name = "krita-opacity",
-	match = { class = "^(krita|mpv|qimgv)$" },
+	name = "media-opacity",
+	match = { class = "^(krita|mpv|vlc|imv|qimgv|satty|com\\.gabm\\.satty)$" },
 	opacity = "1.0 1.0",
 })
 
@@ -455,5 +528,20 @@ hl.window_rule({
 	match = { class = "^(floating-btop|floating-tui|tui\\.floating\\..*|xdg-desktop-portal-gtk|org\\.pulseaudio\\.pavucontrol|pavucontrol|\\.blueman-manager-wrapped|blueman-manager|nm-connection-editor)$" },
 	float = true,
 	center = true,
-	size = "875 600",
+	size = "920 620",
+})
+
+-- Frosted glass blur on maxy-spotlight, maxy-osd, rofi, notifications (NEVER on maxy-island!)
+hl.layer_rule({
+	name = "frosted-glass-layers",
+	match = { namespace = "^(maxy-spotlight|maxy-osd|rofi|notifications|dunst|omarchy-osd)$" },
+	blur = true,
+	blur_popups = true,
+	ignore_alpha = 0.1,
+})
+
+hl.layer_rule({
+	name = "no-anim-shell-layers",
+	match = { namespace = "^(maxy-island|maxy-top-reserve|maxy-spotlight|maxy-osd|omarchy-osd|rofi|selection|notifications|dunst)$" },
+	no_anim = true,
 })

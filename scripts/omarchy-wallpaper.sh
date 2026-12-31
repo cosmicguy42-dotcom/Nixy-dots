@@ -5,6 +5,18 @@ THUMB_INDEX="$THUMB_DIR/index.json"
 WALL_CACHE="$HOME/.cache/current-wallpaper"
 PICKER_QML="$OMARCHY_DIR/wallpaper-picker/shell.qml"
 ROFI_RASI="$HOME/.config/rofi/omarchy-wallpaper.rasi"
+ICON_THEME_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/icon-theme"
+ICON_VARIANT_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/icon-variant"
+get_active_icon_theme() {
+  local raw=""
+  [ -f "$ICON_THEME_FILE" ] && raw="$(tr -d '[:space:]' < "$ICON_THEME_FILE" || true)"
+  [ -z "$raw" ] && [ -f "$ICON_VARIANT_FILE" ] && raw="$(tr -d '[:space:]' < "$ICON_VARIANT_FILE" || true)"
+  case "$raw" in
+    dark|Maxy-Mono-Dark) printf 'Maxy-Mono-Dark\n' ;;
+    blue|Maxy-Mono-Blue|"") printf 'Maxy-Mono-Blue\n' ;;
+    *) printf '%s\n' "$raw" ;;
+  esac
+}
 ensure_env() {
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   if [ -z "${WAYLAND_DISPLAY:-}" ]; then
@@ -22,7 +34,7 @@ inplace_write() { local dest="$1" dir tmp
 list_wallpapers() { local dirs=() d
   for d in "$HOME/Pictures/Wallpapers" "$HOME/Pictures/wallpaper"; do [ -d "$d" ] && dirs+=("$d"); done
   [ "${#dirs[@]}" -gt 0 ] || return 0
-  find -L "${dirs[@]}" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print0 2>/dev/null  | xargs -0 -r realpath | awk '!seen[$0]++' | sort -u; }
+  find -L "${dirs[@]}" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print0 2>/dev/null | xargs -0 -r realpath | awk '!seen[$0]++' | sort -u; }
 get_current() { local p=""
   [ -f "$WALL_CACHE" ] && p="$(head -n 1 "$WALL_CACHE" || true)"
   [ -z "$p" ] && [ -L "$CUR_DIR/wallpaper" ] && [ -e "$CUR_DIR/wallpaper" ] && p="$(realpath "$CUR_DIR/wallpaper" 2>/dev/null || true)"
@@ -76,7 +88,11 @@ cmd_set() { local notify=1 run_mat=1 force_mat=0 tr="fade" target=""
       -q|--quiet|--no-notify) notify=0 ;; --no-remember) ;; --no-matugen) run_mat=0 ;; --force-matugen) force_mat=1 ;;
       -t|--transition) shift; tr="${1:-fade}" ;; *) target="$1" ;;
     esac; shift; done
-  [ -f "$target" ] || [ -f "$HOME/Pictures/wallpaper/$target" ] && target="${target/#/$( [ -f "$target" ] || printf '%s/' "$HOME/Pictures/wallpaper" )}" || true
+  if [ ! -f "$target" ] && [ -f "$HOME/Pictures/wallpaper/$target" ]; then
+    target="$HOME/Pictures/wallpaper/$target"
+  elif [ ! -f "$target" ] && [ -f "$HOME/Pictures/Wallpapers/$target" ]; then
+    target="$HOME/Pictures/Wallpapers/$target"
+  fi
   [ -f "$target" ] || { echo "omarchy-wallpaper: not found: $target" >&2; exit 1; }
   local res; res="$(realpath "$target")"
   mkdir -p "$CUR_DIR" "$HOME/.cache"
@@ -88,7 +104,7 @@ cmd_set() { local notify=1 run_mat=1 force_mat=0 tr="fade" target=""
   if [ "$force_mat" -eq 1 ]; then omarchy-theme matugen --no-notify "$res" >/dev/null 2>&1 || true
   elif [ "$run_mat" -eq 1 ]; then omarchy-theme matugen --auto --no-notify "$res" >/dev/null 2>&1 || true; fi
   if [ "$notify" -eq 1 ] && command -v notify-send >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-    notify-send -u low -t 2000 -a "NixOS Wallpaper" -i "$res" -h string:x-dunst-stack-tag:omarchy-wallpaper "  NixOS Wallpaper" "$(basename "$res")" >/dev/null 2>&1 || true; fi
+    notify-send -u low -t 2000 -a "Maxy Wallpaper" -i "$res" -h string:x-dunst-stack-tag:omarchy-wallpaper "  Maxy Wallpaper" "$(basename "$res")" >/dev/null 2>&1 || true; fi
   printf '%s\n' "$res"; }
 cmd_cycle() { local mode="$1" walls=() w cur idx=-1 i next_idx=0
   while IFS= read -r w; do walls+=("$w"); done < <(list_wallpapers)
@@ -101,10 +117,13 @@ cmd_cycle() { local mode="$1" walls=() w cur idx=-1 i next_idx=0
     random) next_idx=$(( RANDOM % ${#walls[@]} )); [ "${#walls[@]}" -gt 1 ] && [ "$next_idx" -eq "$idx" ] && next_idx=$(( (next_idx + 1) % ${#walls[@]} )) ;;
   esac
   cmd_set --transition fade "${walls[$next_idx]}"; }
-cmd_menu() { local backend="auto" fg=0
+cmd_menu() { local backend="auto" fg=0 itheme
   while [ $# -gt 0 ]; do
-    case "$1" in --rofi) backend="rofi" ;; --qml|--quickshell) backend="qml" ;; --foreground) fg=1 ;; esac; shift; done
+    case "$1" in --rofi) backend="rofi" ;; --qml|--quickshell) backend="qml" ;; --island) backend="island" ;; --foreground) fg=1 ;; esac; shift; done
   ensure_env
+  if [[ "$backend" == @(auto|island) ]] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && command -v quickshell-bar >/dev/null 2>&1; then
+    exec quickshell-bar compact walls
+  fi
   if [ "$backend" != "rofi" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && command -v quickshell >/dev/null 2>&1 && [ -f "$PICKER_QML" ]; then
     local qpat='^(/[^ ]*/)?\.?quickshell(-wrapped)? .*omarchy/wallpaper-picker/shell\.qml'
     if pgrep -u "$(id -u)" -f "$qpat" >/dev/null 2>&1; then pkill -u "$(id -u)" -f "$qpat" >/dev/null 2>&1 || true; exit 0; fi
@@ -113,15 +132,20 @@ cmd_menu() { local backend="auto" fg=0
     nohup quickshell -n -p "$PICKER_QML" >/dev/null 2>&1 & exit 0; fi
   if pgrep -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' >/dev/null 2>&1; then pkill -u "$(id -u)" -x '\.?rofi(-unwrapped|-wrapped)?' || true; exit 0; fi
   build_thumbs
-  local cur paths=() rinput="" sel=0 idx=0 p th chosen=""
+  itheme="$(get_active_icon_theme)"
+  local cur paths=() thumbs=() sel=0 idx=0 i p th chosen=""
   cur="$(jq -r '.current_wallpaper // empty' "$THUMB_INDEX")"
   while IFS=$'\t' read -r p th; do
-    [ -n "$p" ] || continue; paths+=("$p"); [ "$p" = "$cur" ] && sel="$idx"
-    rinput+="${idx}"$'\0icon\x1f'"${th}"$'\n'; idx=$((idx + 1))
+    [ -n "$p" ] || continue; paths+=("$p"); thumbs+=("$th"); [ "$p" = "$cur" ] && sel="$idx"
+    idx=$((idx + 1))
   done < <(jq -r '.items[] | [.path, .thumb] | @tsv' "$THUMB_INDEX")
-  local args=(-dmenu -no-custom -show-icons -format "i" -selected-row "$sel")
+  local args=(-dmenu -no-custom -show-icons -icon-theme "$itheme" -format "i" -selected-row "$sel")
   [ -f "$ROFI_RASI" ] && args+=(-theme "$ROFI_RASI")
-  chosen="$(printf '%s' "$rinput" | rofi "${args[@]}")" || exit 0
+  chosen="$(
+    for i in "${!paths[@]}"; do
+      printf '%s\0icon\x1f%s\n' "$i" "${thumbs[$i]}"
+    done | rofi "${args[@]}"
+  )" || exit 0
   [[ "$chosen" =~ ^[0-9]+$ ]] && [ "$chosen" -lt "${#paths[@]}" ] && cmd_set --force-matugen --no-notify "${paths[$chosen]}"
 }
 case "${1:-}" in

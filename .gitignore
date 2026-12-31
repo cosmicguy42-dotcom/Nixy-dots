@@ -1,0 +1,8 @@
+# Nix build result symlinks
+/result
+/result-*
+
+# Mutable Neovim runtime state (symlinked via ~/.config/nvim -> /etc/nixos/config/nvim)
+/config/nvim/lazy-lock.json
+/config/nvim/lua/config/saved_theme.lua
+/config/nvim/theme-state.json

@@ -10,6 +10,7 @@
   inputs ? null,
   host ? "nixos",
   username ? "mwx",
+  desktopProfile ? "maxy",
   gpuProfile ? "intel-nvidia-prime",
   intelBusId ? "PCI:0:2:0",
   nvidiaBusId ? "PCI:1:0:0",
@@ -29,6 +30,10 @@ let
   isAmdGpu = gpuProfile == "amd";
 in
 {
+  imports = [
+    ./modules/fonts.nix
+  ];
+
   # ----------------------------------------------------------------------------
   # 1. Kernel & Hardware Tuning
   # ----------------------------------------------------------------------------
@@ -55,7 +60,14 @@ in
 
   hardware.bluetooth = {
     enable = true;
-    powerOnBoot = false;
+    powerOnBoot = true;
+    settings = {
+      General = {
+        Experimental = true;
+        FastConnectable = true;
+        JustWorksRepairing = "always";
+      };
+    };
   };
   services.blueman.enable = false;
 
@@ -111,14 +123,38 @@ in
   };
 
   # ----------------------------------------------------------------------------
-  # 3. Bootloader (Dual-Boot Safe UEFI / systemd-boot)
+  # 3. Bootloader (Dual-Boot Safe UEFI / systemd-boot + Fedora NVMe Chainload)
   # ----------------------------------------------------------------------------
-  boot.loader.systemd-boot = {
-    enable = true;
-    graceful = true;
-    configurationLimit = 5;
+  boot.loader = {
+    timeout = 5;
+    systemd-boot = {
+      enable = true;
+      graceful = true;
+      configurationLimit = 5;
+      extraFiles = {
+        "efi/edk2-uefi-shell/shell.efi" = "${pkgs.edk2-uefi-shell}/shell.efi";
+        "startup.nsh" = pkgs.writeText "startup.nsh" ''
+          @echo -off
+          for %i run (0 9)
+            if exist fs%i:\EFI\fedora\shimx64.efi then
+              fs%i:\EFI\fedora\shimx64.efi
+            endif
+            if exist fs%i:\EFI\fedora\grubx64.efi then
+              fs%i:\EFI\fedora\grubx64.efi
+            endif
+          endfor
+          exit
+        '';
+      };
+      extraEntries."fedora.conf" = ''
+        title Fedora Workstation 45
+        efi /efi/edk2-uefi-shell/shell.efi
+        options -nointerrupt -nomap -noversion -delay 0
+        sort-key o_fedora
+      '';
+    };
+    efi.canTouchEfiVariables = false;
   };
-  boot.loader.efi.canTouchEfiVariables = false;
 
   # ----------------------------------------------------------------------------
   # 4. Networking & Laptop Power Management (TLP + Thermald + RAPL Hook)
@@ -289,16 +325,72 @@ in
   };
 
   security.polkit.enable = true;
+  security.pam.services.hyprlock = { };
   programs.dconf.enable = true;
   services.flatpak.enable = true;
 
   xdg.portal = {
     enable = true;
+    wlr.enable = true;
     extraPortals = with pkgs; [
       xdg-desktop-portal-hyprland
       xdg-desktop-portal-gtk
       xdg-desktop-portal-wlr
     ];
+    config = {
+      common = {
+        default = [ "gtk" ];
+        "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+      };
+      mango = lib.mkForce {
+        default = [ "gtk" ];
+        "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.Inhibit" = [ "gtk" ];
+        "org.freedesktop.impl.portal.GlobalShortcuts" = [ "none" ];
+        "org.freedesktop.impl.portal.InputCapture" = [ "none" ];
+        "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ];
+        "org.freedesktop.impl.portal.Screenshot" = [ "wlr" ];
+        "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
+      };
+      wlroots = {
+        default = [ "gtk" ];
+        "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.Inhibit" = [ "gtk" ];
+        "org.freedesktop.impl.portal.GlobalShortcuts" = [ "none" ];
+        "org.freedesktop.impl.portal.InputCapture" = [ "none" ];
+        "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ];
+        "org.freedesktop.impl.portal.Screenshot" = [ "wlr" ];
+      };
+      hyprland = {
+        default = [
+          "hyprland"
+          "gtk"
+        ];
+        "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.GlobalShortcuts" = [ "hyprland" ];
+        "org.freedesktop.impl.portal.InputCapture" = [ "hyprland" ];
+        "org.freedesktop.impl.portal.ScreenCast" = [ "hyprland" ];
+        "org.freedesktop.impl.portal.Screenshot" = [ "hyprland" ];
+      };
+      niri = {
+        default = [ "gtk" ];
+        "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.GlobalShortcuts" = [ "none" ];
+        "org.freedesktop.impl.portal.InputCapture" = [ "none" ];
+        "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ];
+        "org.freedesktop.impl.portal.Screenshot" = [ "wlr" ];
+      };
+    };
+  };
+
+  systemd.user.services.xdg-desktop-portal-gtk.serviceConfig = {
+    Restart = "on-failure";
+    RestartSec = 1;
   };
 
   # ----------------------------------------------------------------------------
@@ -314,6 +406,23 @@ in
       support32Bit = true;
     };
     pulse.enable = true;
+    wireplumber.extraConfig."10-bluez" = {
+      "monitor.bluez.properties" = {
+        "bluez5.enable-sbc-xq" = true;
+        "bluez5.enable-msbc" = true;
+        "bluez5.enable-hw-volume" = true;
+        "bluez5.roles" = [
+          "a2dp_sink"
+          "a2dp_source"
+          "bap_sink"
+          "bap_source"
+          "hsp_hs"
+          "hsp_ag"
+          "hfp_hf"
+          "hfp_ag"
+        ];
+      };
+    };
   };
 
   # ----------------------------------------------------------------------------
@@ -355,6 +464,11 @@ in
     options = "--delete-older-than 10d";
   };
   environment.localBinInPath = true;
+  environment.pathsToLink = [
+    "/share/icons"
+    "/share/applications"
+    "/share/pixmaps"
+  ];
 
   environment.systemPackages = with pkgs; [
     git
@@ -362,6 +476,7 @@ in
     wget
     cifs-utils
     sddm-astronaut
+    dconf
     gnome-themes-extra
     glib
     gsettings-desktop-schemas
@@ -415,7 +530,14 @@ in
   programs.fish.enable = true;
   programs.zsh.enable = true;
 
+  environment.shellAliases = {
+    nixy-rebuild = "sudo nixos-rebuild switch --flake /etc/nixos#nixy";
+    maxy-rebuild = "sudo nixos-rebuild switch --flake /etc/nixos#maxy";
+  };
+
   fonts.packages = with pkgs; [
+    rubik
+    inter
     jetbrains-mono
     nerd-fonts.jetbrains-mono
     nerd-fonts.terminess-ttf

@@ -1,68 +1,84 @@
 /**
- * Image-Only Horizontal Filmstrip Wallpaper Switcher — Rofi Fallback
- * Zero text labels, zero inputbar, sharp 0px corners, single horizontal row.
+ * Maxy Frosted Spotlight Wallpaper Card — Material You (M3) Rofi Fallback (520px)
+ * Centered 26px M3 extra-large rounded frosted glass gallery card
  **/
 
 configuration {
     show-icons:                 true;
+    icon-theme:                 "Maxy-Mono-Blue";
 }
 
 @import "~/.config/current-theme/rofi.rasi"
 
 * {
+    font:                       "JetBrainsMono Nerd Font 11";
     background-color:           transparent;
+    text-color:                 @fg;
 }
 
 window {
     transparency:               "real";
     location:                   center;
     anchor:                     center;
-    width:                      100%;
-    border:                     0px;
-    border-radius:              0px;
-    padding:                    18px 24px;
-    background-color:           rgba(0, 0, 0, 0.65);
+    width:                      520px;
+    border:                     1px solid;
+    border-color:               #ffffff2e;
+    border-radius:              26px;
+    padding:                    16px;
+    background-color:           #1a1d24bf;
 }
 
 mainbox {
-    spacing:                    0px;
+    spacing:                    12px;
     padding:                    0px;
     background-color:           transparent;
     children:                   [ "listview" ];
 }
 
+inputbar {
+    spacing:                    12px;
+    padding:                    12px 18px;
+    border-radius:              22px;
+    background-color:           #ffffff14;
+    border:                     1px solid;
+    border-color:               #ffffff26;
+    text-color:                 @fg;
+    children:                   [ "prompt", "entry" ];
+}
+
 listview {
-    layout:                     horizontal;
-    lines:                      1;
+    columns:                    2;
+    lines:                      2;
     cycle:                      true;
     dynamic:                    false;
     scrollbar:                  false;
+    layout:                     vertical;
     spacing:                    12px;
     padding:                    0px;
     background-color:           transparent;
 }
 
 element {
-    padding:                    0px;
+    padding:                    8px;
     border:                     1px solid;
-    border-color:               @border-col;
-    border-radius:              0px;
-    background-color:           #000000;
+    border-color:               #ffffff1e;
+    border-radius:              18px;
+    background-color:           #ffffff0a;
     cursor:                     pointer;
     children:                   [ "element-icon" ];
 }
 
 element selected.normal,
 element selected.active {
-    border:                     3px solid;
-    border-color:               @accent;
-    background-color:           #000000;
+    border:                     1px solid;
+    border-color:               #7dc4e466;
+    background-color:           #7dc4e42e;
 }
 
 element-icon {
-    size:                       220px;
+    size:                       200px;
     horizontal-align:           0.5;
     vertical-align:             0.5;
-    border-radius:              0px;
+    border-radius:              14px;
     cursor:                     inherit;
 }

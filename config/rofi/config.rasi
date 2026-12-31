@@ -1,19 +1,20 @@
 /**
- * Minimalist Compact Rofi Configuration
- * Live-synced with ~/.config/current-theme/rofi.rasi
+ * Maxy Centered Frosted Spotlight Rofi Configuration — Material You (M3) Edition
+ * 520px extra-large 26px M3 frosted glass card, 22px Pixel stadium search pill,
+ * and 18px Material pill rows over compositor layer blur.
  **/
 
 configuration {
     modi:                       "drun,run,filebrowser,window";
     show-icons:                 true;
-    display-drun:               "  アプリ";
-    display-run:                "逃げろ";
-    display-filebrowser:        "ファイル";
-    display-window:             "ディスプレイ";
+    display-drun:               " ";
+    display-run:                " ";
+    display-filebrowser:        " ";
+    display-window:             " ";
     drun-display-format:        "{name}";
     window-format:              "{w} · {c} · {t}";
-    font:                       "JetBrainsMono NF ExtraLight 11";
-    icon-theme:                 "Papirus";
+    font:                       "JetBrainsMono Nerd Font 11";
+    icon-theme:                 "Maxy-Mono-Blue";
     disable-history:            false;
     click-to-exit:              true;
     drun-use-desktop-cache:     false;
@@ -23,8 +24,8 @@ configuration {
 
 * {
     foreground:                 @fg;
-    border-color:               @border-col;
-    font:                       "JetBrainsMono NF ExtraLight 11";
+    border-color:               #ffffff2e;
+    font:                       "JetBrainsMono Nerd Font 11";
     background-color:           transparent;
     text-color:                 @fg;
 }
@@ -33,33 +34,34 @@ window {
     transparency:               "real";
     location:                   center;
     anchor:                     center;
-    width:                      240px;
+    width:                      520px;
     x-offset:                   0px;
-    y-offset:                   0px;
+    y-offset:                   -40px;
     enabled:                    true;
-    border:                     2px solid;
-    border-color:               @border-color;
-    border-radius:              0px;
-    background-color:           @bg;
+    border:                     1px solid;
+    border-color:               #ffffff2e;
+    border-radius:              26px;
+    background-color:           #1a1d24bf;
     cursor:                     "default";
 }
 
 mainbox {
     enabled:                    true;
-    spacing:                    6px;
-    padding:                    8px;
+    spacing:                    12px;
+    padding:                    16px;
     orientation:                vertical;
+    background-color:           transparent;
     children:                   [ "inputbar", "listview" ];
 }
 
 inputbar {
     enabled:                    true;
-    spacing:                    8px;
-    padding:                    5px 8px;
-    border-radius:              0px;
-    background-color:           @bg-alt;
+    spacing:                    12px;
+    padding:                    12px 18px;
+    border-radius:              22px;
+    background-color:           #ffffff14;
     border:                     1px solid;
-    border-color:               @border-col;
+    border-color:               #ffffff26;
     text-color:                 @fg;
     children:                   [ "prompt", "entry" ];
 }
@@ -67,65 +69,93 @@ inputbar {
 prompt {
     enabled:                    true;
     background-color:           transparent;
-    text-color:                 @accent;
-    font:                       "JetBrainsMono NF ExtraLight 11";
+    text-color:                 #7dc4e4;
+    vertical-align:             0.5;
+    font:                       "JetBrainsMono Nerd Font Bold 12";
 }
 
 entry {
     enabled:                    true;
     background-color:           transparent;
     text-color:                 @fg;
+    vertical-align:             0.5;
     cursor:                     text;
-    placeholder:                "Search...";
+    placeholder:                "Spotlight Search...";
     placeholder-color:          @fg-muted;
 }
 
 listview {
     enabled:                    true;
     columns:                    1;
-    lines:                      10;
+    lines:                      8;
     cycle:                      true;
     dynamic:                    true;
     scrollbar:                  false;
     layout:                     vertical;
     reverse:                    false;
-    fixed-height:               true;
+    fixed-height:               false;
     fixed-columns:              true;
-    spacing:                    2px;
-    padding:                    2px 0px 0px 0px;
+    spacing:                    6px;
+    padding:                    4px 0px 0px 0px;
     background-color:           transparent;
 }
 
 element {
     enabled:                    true;
-    spacing:                    8px;
-    padding:                    5px 8px;
-    border-radius:              0px;
+    spacing:                    14px;
+    padding:                    10px 14px;
+    border:                     1px solid;
+    border-color:               transparent;
+    border-radius:              18px;
     background-color:           transparent;
     text-color:                 @fg;
     cursor:                     pointer;
     orientation:                horizontal;
+    children:                   [ "element-icon", "element-text" ];
 }
 
-element normal.normal {
-    background-color:           transparent;
-    text-color:                 @fg;
-}
-
-element selected.normal {
-    background-color:           @accent;
-    text-color:                 @selected-fg;
-    border:                     0px;
-}
-
+element normal.normal,
 element alternate.normal {
     background-color:           transparent;
     text-color:                 @fg;
+    border-color:               transparent;
+}
+
+element normal.active,
+element alternate.active {
+    background-color:           #7dc4e41a;
+    text-color:                 #7dc4e4;
+    border:                     1px solid;
+    border-color:               #7dc4e438;
+}
+
+element selected.normal,
+element selected.active {
+    background-color:           #7dc4e42e;
+    text-color:                 #ffffff;
+    border:                     1px solid;
+    border-color:               #7dc4e459;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    background-color:           #ff586922;
+    text-color:                 @urgent;
+    border:                     1px solid;
+    border-color:               #ff586944;
+}
+
+element selected.urgent {
+    background-color:           #ff586938;
+    text-color:                 #ffffff;
+    border:                     1px solid;
+    border-color:               #ff586966;
 }
 
 element-icon {
     background-color:           transparent;
-    size:                       18px;
+    size:                       30px;
+    vertical-align:             0.5;
     cursor:                     inherit;
 }
 
@@ -138,8 +168,8 @@ element-text {
 }
 
 error-message {
-    padding:                    10px;
-    border-radius:              0px;
-    background-color:           @bg;
+    padding:                    16px;
+    border-radius:              22px;
+    background-color:           #1a1d24bf;
     text-color:                 @fg;
 }

@@ -1,37 +1,42 @@
 /* ============================================================================
- * Omarchy Minimalist Waybar Stylesheet (~/.config/waybar/style.css)
- * Sharp 0px corners, live-synced via ../current-theme/waybar.css
+ * Maxy Secondary Waybar Stylesheet (~/.config/waybar/style.css)
+ * Floating macOS frosted glass pills over compositor layer blur
  * ============================================================================ */
 
 @import "../current-theme/waybar.css";
 
 * {
   border: none;
-  border-radius: 0px;
+  border-radius: 0;
   min-height: 0;
   font-family: "JetBrainsMono Nerd Font", monospace;
   font-size: 12px;
 }
 
 window#waybar {
-  background-color: @background;
+  background-color: transparent;
   color: @foreground;
-  border-radius: 0px;
-  border-bottom: 1px solid @border;
 }
 
-.modules-left {
-  margin-left: 8px;
-}
-
+.modules-left,
 .modules-right {
-  margin-right: 8px;
+  background-color: rgba(26, 29, 36, 0.72);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 2px 8px;
+}
+
+.modules-center {
+  background-color: #000000;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 2px 14px;
 }
 
 #custom-omarchy,
 #custom-nixos {
   color: @accent;
-  padding: 0 10px 0 4px;
+  padding: 0 8px 0 4px;
   font-size: 14px;
 }
 
@@ -39,23 +44,22 @@ window#waybar {
   all: initial;
   font-family: "JetBrainsMono Nerd Font", monospace;
   font-size: 12px;
-  padding: 0 6px;
-  margin: 0 1px;
-  border-radius: 0px;
+  padding: 2px 8px;
+  margin: 2px 2px;
+  border-radius: 10px;
   background-color: transparent;
   color: @muted;
 }
 
 #workspaces button:hover {
-  background-color: @surface;
+  background-color: rgba(255, 255, 255, 0.10);
   color: @foreground;
 }
 
 #workspaces button.active,
 #workspaces button.focused {
-  color: @accent;
-  background-color: @surface;
-  border-bottom: 2px solid @accent;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.16);
 }
 
 #workspaces button.urgent {
@@ -63,9 +67,9 @@ window#waybar {
 }
 
 #clock {
-  color: @foreground;
+  color: #ffffff;
   font-weight: 600;
-  padding: 0 12px;
+  padding: 0 6px;
 }
 
 #tray,
@@ -75,8 +79,9 @@ window#waybar {
 #cpu,
 #memory,
 #battery {
-  padding: 0 8px;
-  margin: 0 1px;
+  padding: 2px 8px;
+  margin: 2px 1px;
+  border-radius: 10px;
   color: @foreground;
   background-color: transparent;
 }
@@ -86,10 +91,9 @@ window#waybar {
 #pulseaudio:hover,
 #cpu:hover,
 #memory:hover,
-#battery:hover,
-#clock:hover {
-  background-color: @surface;
-  color: @accent;
+#battery:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 #pulseaudio.muted,
@@ -117,12 +121,12 @@ window#waybar {
 }
 
 tooltip {
-  background-color: @bg-alt;
-  border: 1px solid @accent;
-  border-radius: 0px;
+  background-color: rgba(26, 29, 36, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 14px;
 }
 
 tooltip label {
   color: @foreground;
-  padding: 6px;
+  padding: 8px 10px;
 }

@@ -61,8 +61,10 @@ case "$1" in
 
     reload)
         mmsg dispatch reload_config >/dev/null 2>&1
-        if [ -x "$HOME/.local/bin/quickshell-bar" ]; then
-            "$HOME/.local/bin/quickshell-bar" restart >/dev/null 2>&1 &
+        if [ -x "/etc/profiles/per-user/${USER:-$(id -un)}/bin/quickshell-bar" ]; then
+            "/etc/profiles/per-user/${USER:-$(id -un)}/bin/quickshell-bar" restart >/dev/null 2>&1 &
+        elif command -v quickshell-bar >/dev/null 2>&1; then
+            quickshell-bar restart >/dev/null 2>&1 &
         fi
         ;;
 esac

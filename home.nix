@@ -9,27 +9,78 @@
   pkgs,
   inputs,
   username ? "mwx",
+  desktopProfile ? "maxy",
   ...
 }:
 
 let
   helium-pkg = inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
+  mkProfileCli =
+    profile:
+    pkgs.writeShellScriptBin profile ''
+      set -euo pipefail
+      if [ "$#" -eq 0 ]; then
+        exec sudo nixos-rebuild switch --flake /etc/nixos#${profile}
+      fi
+      case "$1" in
+        rebuild|switch)
+          shift
+          exec sudo nixos-rebuild switch --flake /etc/nixos#${profile} "$@"
+          ;;
+        dry-build|dry-run|build|repl|list-generations|build-vm|build-vm-with-bootloader|build-image)
+          exec nixos-rebuild "$@" --flake /etc/nixos#${profile}
+          ;;
+        eval)
+          shift
+          exec nix eval /etc/nixos#nixosConfigurations.${profile}.config.system.build.toplevel.drvPath "$@"
+          ;;
+        -h|--help|help)
+          printf 'Usage: %s [rebuild|switch|dry-build|build|eval|boot|test] [ARGS...]\n' "${profile}"
+          exit 0
+          ;;
+        -*)
+          exec sudo nixos-rebuild switch --flake /etc/nixos#${profile} "$@"
+          ;;
+        *)
+          exec sudo nixos-rebuild "$@" --flake /etc/nixos#${profile}
+          ;;
+      esac
+    '';
+
+  mkProfileRebuildCli =
+    profile:
+    pkgs.writeShellScriptBin "${profile}-rebuild" ''
+      set -euo pipefail
+      exec sudo nixos-rebuild switch --flake /etc/nixos#${profile} "$@"
+    '';
+
+  nixy-cli = mkProfileCli "nixy";
+  maxy-cli = mkProfileCli "maxy";
+  nixy-rebuild-cli = mkProfileRebuildCli "nixy";
+  maxy-rebuild-cli = mkProfileRebuildCli "maxy";
+
+  hasIconsModule = builtins.pathExists ./modules/icons/default.nix;
 in
-{
-  imports = [
-    ./modules/hyprland.nix
-    ./modules/quickshell.nix
-    ./modules/rofi.nix
-    ./modules/wallpaper.nix
-    ./modules/neovim.nix
-    ./modules/terminal.nix
-    ./modules/theme.nix
-  ];
+(
+  {
+    imports = [
+      ./modules/hyprland.nix
+      ./modules/quickshell.nix
+      ./modules/rofi.nix
+      ./modules/wallpaper.nix
+      ./modules/neovim.nix
+      ./modules/terminal.nix
+      ./modules/theme.nix
+    ] ++ lib.optional hasIconsModule ./modules/icons;
 
   home.username = username;
   home.homeDirectory = "/home/${username}";
   home.stateVersion = "26.11";
-  home.sessionPath = [ "$HOME/.local/bin" ];
+  home.sessionPath = [
+    "/etc/profiles/per-user/${username}/bin"
+    "$HOME/.local/bin"
+  ];
 
   programs.home-manager.enable = true;
 
@@ -47,10 +98,12 @@ in
     # --- Media, Gaming ---
     spotify
     jellyfin-desktop
+    cava
 
     # --- Terminal UI (TUI) & Fun CLI ---
     figlet
-    pfetch
+    asciiquarium
+    aalib 
     pipes-rs
     bluetui
     impala
@@ -130,7 +183,6 @@ in
     # --- Development, Compilers, Build & Debugging Tools ---
     android-studio
     android-tools
-    ghidra
     clang
     (lib.hiPrio clang-tools)
     gnumake
@@ -167,6 +219,12 @@ in
     zip
     curl
     wget
+
+    # --- NixOS Profile Switchers (nixy & maxy) ---
+    nixy-cli
+    maxy-cli
+    nixy-rebuild-cli
+    maxy-rebuild-cli
   ];
 
   # ----------------------------------------------------------------------------
@@ -180,23 +238,6 @@ in
     gtk.enable = true;
     x11.enable = true;
     hyprcursor.enable = true;
-  };
-
-  gtk = {
-    enable = true;
-    colorScheme = "dark";
-    theme = {
-      name = "Adwaita-dark";
-      package = pkgs.gnome-themes-extra;
-    };
-    iconTheme = {
-      name = "Papirus-Dark";
-      package = pkgs.papirus-icon-theme;
-    };
-    font = {
-      name = "JetBrainsMono Nerd Font";
-      size = 10;
-    };
   };
 
   home.sessionVariables = {
@@ -228,7 +269,31 @@ in
     };
   };
 
-  xdg.configFile."mimeapps.list".force = true;
-  xdg.configFile."gtk-3.0/settings.ini".force = true;
-  xdg.configFile."gtk-4.0/settings.ini".force = true;
-}
+    xdg.configFile =
+      {
+        "mimeapps.list".force = true;
+      }
+      // lib.optionalAttrs (!hasIconsModule) {
+        "gtk-3.0/settings.ini".force = true;
+        "gtk-4.0/settings.ini".force = true;
+      };
+  }
+  // lib.optionalAttrs (!hasIconsModule) {
+    gtk = {
+      enable = true;
+      colorScheme = "dark";
+      theme = {
+        name = "Adwaita-dark";
+        package = pkgs.gnome-themes-extra;
+      };
+      iconTheme = {
+        name = "Papirus-Dark";
+        package = pkgs.papirus-icon-theme;
+      };
+      font = {
+        name = "JetBrainsMono Nerd Font";
+        size = 10;
+      };
+    };
+  }
+)
